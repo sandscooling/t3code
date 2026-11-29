@@ -295,6 +295,7 @@ function makeHarness(
         isNonGitProject: real.isNonGitProject,
         retryPreparation: real.retryPreparation,
         prepareRun: real.prepareRun,
+        resolveClientWorkspaceStrategy: real.resolveClientWorkspaceStrategy,
       });
     }),
   ).pipe(Layer.provide(realLaunch));
