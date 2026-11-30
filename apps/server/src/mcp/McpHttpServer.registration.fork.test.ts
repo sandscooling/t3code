@@ -37,6 +37,7 @@ import * as TaskFolders from "../workspace/TaskFolders.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ThreadSearch from "../orchestration-v2/ThreadSearch.ts";
+import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import * as SourceControlRepositoryService from "../sourceControl/SourceControlRepositoryService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -105,6 +106,7 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(SessionIdleHandoff.SessionIdleHandoffService)({}),
   Layer.mock(HostResources)({}),
   Layer.mock(ThreadImportService)({}),
+  ThreadViewers.layer,
   HandoffTestkit.layerUnused,
   McpProviderSessions.layer,
 );

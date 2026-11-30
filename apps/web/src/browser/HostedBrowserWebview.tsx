@@ -16,7 +16,11 @@ import { useClientSettingsHydrated } from "~/hooks/useSettings";
 import { useViewportSize } from "~/hooks/useViewportSize";
 import { cn, isMacPlatform } from "~/lib/utils";
 
-import { resolveBrowserSurfacePanelRect, useBrowserSurfaceStore } from "./browserSurfaceStore";
+import {
+  browserSurfaceElementId,
+  resolveBrowserSurfacePanelRect,
+  useBrowserSurfaceStore,
+} from "./browserSurfaceStore";
 import { nextPanelSize, resolveForkHiddenBrowserViewportSize } from "./hiddenFillSize.fork"; // Fork
 import { useActiveBrowserRecordingTabIds } from "./browserRecording";
 import {
@@ -381,6 +385,7 @@ export function HostedBrowserWebview(props: {
   return (
     <div
       ref={wrapperRef}
+      id={browserSurfaceElementId(runtimeTabId)}
       className="fixed overflow-hidden bg-muted/35"
       // Fork: a parked tab the agent acts on peeks so it keeps drawing.
       style={{
