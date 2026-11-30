@@ -57,6 +57,8 @@ import { AnalyticsService } from "../telemetry/AnalyticsService.ts";
 import { MilestoneHub } from "../milestones/MilestoneHub.ts";
 import { Workflows } from "../workflows/Workflows.ts";
 import { HostResources } from "../resourceTelemetry/HostResources.ts";
+import { ThreadImportService } from "../orchestration-v2/ThreadImportService.ts";
+import * as HandoffTestkit from "../peer/handoff/ThreadHandoff.testkit.ts";
 
 const layerStubServices = Layer.mergeAll(
   Layer.mock(Orchestrator.OrchestratorV2)({}),
@@ -102,6 +104,8 @@ const layerStubServices = Layer.mergeAll(
   Layer.succeed(SqlClient.SqlClient, {} as never),
   Layer.mock(SessionIdleHandoff.SessionIdleHandoffService)({}),
   Layer.mock(HostResources)({}),
+  Layer.mock(ThreadImportService)({}),
+  HandoffTestkit.layerUnused,
   McpProviderSessions.layer,
 );
 
