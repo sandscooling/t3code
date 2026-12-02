@@ -33,8 +33,8 @@ function idleHandoffLabel(
   if (Date.parse(dueAt) <= nowMs) return resolve(msg("Hands off now if idle"));
   const when = formatUpcomingTimestamp(dueAt, timestampFormat, nowMs);
   return when === formatShortTimestamp(dueAt, timestampFormat)
-    ? resolve(msg("Hands off at {when} if idle", { when }))
-    : resolve(msg("Hands off {when} if idle", { when }));
+    ? resolve(msg`Hands off at ${{ when }} if idle`)
+    : resolve(msg`Hands off ${{ when }} if idle`);
 }
 
 /** The card mounts only while open, so the query runs only while it shows. */

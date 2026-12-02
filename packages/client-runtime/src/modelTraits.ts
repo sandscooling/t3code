@@ -7,7 +7,7 @@ import {
 } from "@t3tools/shared/model";
 import { REASONING_EFFORT_OPTION_IDS } from "./state/threadExecution.ts";
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 
 // Fork: Claude's output style trait.
 export const OUTPUT_STYLE_DESCRIPTOR_ID = "outputStyle";
@@ -119,7 +119,7 @@ export function buildTraitsTriggerDisplay(
     modelSelection?: ModelSelection | null;
     reportedModelSelection?: ModelSelection | null | undefined;
   },
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): {
   label: string;
   /** "Fast" or "Ultrafast" when a speed option is on. */
@@ -134,8 +134,7 @@ export function buildTraitsTriggerDisplay(
   for (const descriptor of input.descriptors) {
     if (descriptor.id === "fastMode" && descriptor.type === "boolean") {
       speedLabel = descriptor.currentValue === true ? "Fast" : null;
-      fastModeFallbackLabel =
-        speedLabel ?? resolve(msg("Normal", { $context: "model speed tier" }));
+      fastModeFallbackLabel = speedLabel ?? resolve(msg({ context: "model speed tier" })`Normal`);
       continue;
     }
     if (descriptor.id === "ultracode" && descriptor.type === "boolean") {
@@ -162,7 +161,7 @@ export function buildTraitsTriggerDisplay(
               : null;
         fastModeFallbackLabel =
           descriptor.options.find(({ id }) => id === currentValue)?.label ??
-          resolve(msg("Normal", { $context: "model speed tier" }));
+          resolve(msg({ context: "model speed tier" })`Normal`);
         continue;
       }
     }
@@ -183,8 +182,8 @@ export function buildTraitsTriggerDisplay(
         ? "Ultrathink"
         : descriptor.type === "boolean"
           ? descriptor.currentValue === true
-            ? resolve(msg("{label} On", { label: descriptor.label }))
-            : resolve(msg("{label} Off", { label: descriptor.label }))
+            ? resolve(msg`${{ label: descriptor.label }} On`)
+            : resolve(msg`${{ label: descriptor.label }} Off`)
           : (getProviderOptionCurrentLabel(
               descriptor,
               input.modelSelection,

@@ -1,6 +1,6 @@
 import type { ContextMenuItem } from "@t3tools/contracts";
 import type { SidebarOrchestratorColor } from "@t3tools/contracts/settings";
-import { msg } from "gt-react";
+import { msg, type Msg } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";
 
@@ -11,48 +11,48 @@ import { m, type MessageResolver } from "../i18n/messages";
  */
 const ORCHESTRATOR_COLORS: ReadonlyArray<{
   readonly id: SidebarOrchestratorColor;
-  /** A `msg()` string. */
-  readonly label: string;
+  /** A `msg()` message. */
+  readonly label: string | Msg;
   readonly className: string;
 }> = [
   {
     id: "red",
-    label: msg("Red", { $context: "color" }),
+    label: msg({ context: "color" })`Red`,
     className: "shadow-[inset_4px_0_0_light-dark(var(--color-red-500),var(--color-red-400))]",
   },
   {
     id: "orange",
-    label: msg("Orange", { $context: "color" }),
+    label: msg({ context: "color" })`Orange`,
     className: "shadow-[inset_4px_0_0_light-dark(var(--color-orange-500),var(--color-orange-400))]",
   },
   {
     id: "amber",
-    label: msg("Amber", { $context: "color" }),
+    label: msg({ context: "color" })`Amber`,
     className: "shadow-[inset_4px_0_0_light-dark(var(--color-amber-500),var(--color-amber-400))]",
   },
   {
     id: "green",
-    label: msg("Green", { $context: "color" }),
+    label: msg({ context: "color" })`Green`,
     className: "shadow-[inset_4px_0_0_light-dark(var(--color-green-500),var(--color-green-400))]",
   },
   {
     id: "teal",
-    label: msg("Teal", { $context: "color" }),
+    label: msg({ context: "color" })`Teal`,
     className: "shadow-[inset_4px_0_0_light-dark(var(--color-teal-500),var(--color-teal-400))]",
   },
   {
     id: "blue",
-    label: msg("Blue", { $context: "color" }),
+    label: msg({ context: "color" })`Blue`,
     className: "shadow-[inset_4px_0_0_light-dark(var(--color-blue-500),var(--color-blue-400))]",
   },
   {
     id: "violet",
-    label: msg("Violet", { $context: "color" }),
+    label: msg({ context: "color" })`Violet`,
     className: "shadow-[inset_4px_0_0_light-dark(var(--color-violet-500),var(--color-violet-400))]",
   },
   {
     id: "pink",
-    label: msg("Pink", { $context: "color" }),
+    label: msg({ context: "color" })`Pink`,
     className: "shadow-[inset_4px_0_0_light-dark(var(--color-pink-500),var(--color-pink-400))]",
   },
 ];
@@ -77,7 +77,7 @@ export function buildOrchestratorColorMenuItem(
     children: [
       {
         id: "orchestrator-color:none",
-        label: resolve(msg("None", { $context: "no color" })),
+        label: resolve(msg({ context: "no color" })`None`),
         checked: current === null,
       },
       ...ORCHESTRATOR_COLORS.map((entry, index) => ({

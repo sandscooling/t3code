@@ -9,7 +9,7 @@ import {
 import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useAtomValue } from "@effect/atom-react";
-import { msg } from "gt-react";
+import { msg, part, plural } from "gt-react";
 
 import {
   NEW_THREAD_PROJECTS_GROUP,
@@ -175,9 +175,7 @@ export function useSessionFleet(input: {
           type: "error",
           title: m(msg("No model to start with")),
           description: m(
-            msg("Set a default model for {project}, then spawn sessions.", {
-              project: project.title,
-            }),
+            msg`Set a default model for ${{ project: project.title }}, then spawn sessions.`,
           ),
         }),
       );
@@ -213,10 +211,7 @@ export function useSessionFleet(input: {
             type: "error",
             title: m(msg("No base branch")),
             description: m(
-              msg(
-                "{project} starts threads in a worktree, but its current branch could not be read.",
-                { project: project.title },
-              ),
+              msg`${{ project: project.title }} starts threads in a worktree, but its current branch could not be read.`,
             ),
           }),
         );
@@ -244,17 +239,15 @@ export function useSessionFleet(input: {
         type: result.failed > 0 ? "error" : "success",
         title:
           result.failed > 0
-            ? m(
-                msg("Started {started} of {total} sessions", {
-                  started: result.started,
-                  total: fleetCount,
-                }),
-              )
+            ? m(msg`Started ${{ started: result.started }} of ${{ total: fleetCount }} sessions`)
             : m(
-                msg(
-                  "{count, plural, one {Started {count} session} other {Started {count} sessions}}",
+                msg`${plural(
                   { count: result.started },
-                ),
+                  {
+                    one: part`Started ${{ count: result.started }} session`,
+                    other: part`Started ${{ count: result.started }} sessions`,
+                  },
+                )}`,
               ),
         description: project.title,
       }),

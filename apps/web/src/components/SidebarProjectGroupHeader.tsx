@@ -37,7 +37,7 @@ export function SidebarProjectGroupHeader(props: {
         <FolderIcon aria-hidden className="size-3.5 shrink-0" />
       )}
       <span className="min-w-0 flex-1 truncate">
-        {props.project?.displayName ?? gt("Other projects")}
+        {props.project?.displayName ?? gt`Other projects`}
       </span>
       {props.workingCount > 0 ? (
         <span className="flex shrink-0 items-center gap-1 tabular-nums text-info">
