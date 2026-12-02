@@ -2666,7 +2666,12 @@ const turnStartWithMissingWorktree = (
           Layer.mock(ProjectSetupScriptRunner.ProjectSetupScriptRunner)({
             runForThread: () => Effect.succeed({ status: "no-script" as const }),
           }),
-          Layer.mock(ThreadWorktreeRestore)({ takeRecreated: () => Effect.undefined }),
+          Layer.mock(ThreadWorktreeRestore)({
+            markSetupPending: () => Effect.void,
+            pendingSetup: () => Effect.undefined,
+            setupDone: () => Effect.void,
+            runSetupOnce: (_worktreePath, setup) => setup,
+          }),
           Layer.succeed(ServerConfig.ServerConfig, { worktreesDir } as never),
           ServerSettings.layerTest(),
           NodePathLayer.layer,
