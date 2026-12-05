@@ -171,6 +171,8 @@ type PendingBackgroundWorkTurnItem = {
   readonly prompt?: string | undefined;
   readonly childThreadId?: ThreadId | null;
   readonly startedAt?: OrchestrationV2TurnItem["startedAt"]; // Fork: elapsed time
+  readonly origin?: string;
+  readonly subagentId?: string;
 };
 
 function isLatestRunSettledForBackgroundWait(
@@ -219,6 +221,10 @@ function pendingTaskFromTurnItem(
     taskId,
     ...(description === undefined ? {} : { description }),
     ...(item.startedAt == null ? {} : { startedAt: DateTime.formatIso(item.startedAt) }), // Fork
+    // Clients find the turn item by this key when the task id is not the item's.
+    ...(taskId === (item.nativeItemRef?.nativeId || String(item.id))
+      ? {}
+      : { nativeItemId: String(item.id) }),
   };
   switch (item.type) {
     case "subagent":
@@ -238,6 +244,10 @@ function pendingTaskFromTurnItem(
 }
 
 function nativeTaskIdFromTurnItem(item: PendingBackgroundWorkTurnItem): string {
+  // A delegated task is addressed by its task id, the one task_status and task_cancel take.
+  if (item.type === "subagent" && item.origin === "app_owned" && item.subagentId) {
+    return item.subagentId;
+  }
   const nativeId = item.nativeItemRef?.nativeId;
   if (typeof nativeId === "string" && nativeId.length > 0) {
     return nativeId;

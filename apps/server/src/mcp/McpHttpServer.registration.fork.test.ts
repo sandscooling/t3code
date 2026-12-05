@@ -60,6 +60,7 @@ import { Workflows } from "../workflows/Workflows.ts";
 import { HostResources } from "../resourceTelemetry/HostResources.ts";
 import { ThreadImportService } from "../orchestration-v2/ThreadImportService.ts";
 import { WorkspaceFolders } from "../workspace/WorkspaceFolders.ts";
+import { McpSignIn } from "../mcpApps/McpSignIn.ts";
 import * as HandoffTestkit from "../peer/handoff/ThreadHandoff.testkit.ts";
 
 const layerStubServices = Layer.mergeAll(
@@ -108,6 +109,7 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(HostResources)({}),
   Layer.mock(ThreadImportService)({}),
   Layer.mock(WorkspaceFolders)({}),
+  Layer.mock(McpSignIn)({}),
   ThreadViewers.layer,
   HandoffTestkit.layerUnused,
   McpProviderSessions.layer,
