@@ -40,8 +40,6 @@ export const layer = Layer.mergeAll(
   Layer.mock(ProjectService.ProjectService)({
     getById: () => Effect.succeedNone,
   }),
-  // Fork: the worktrees dir decides which missing worktrees T3 recreates.
-  Layer.succeed(ServerConfig.ServerConfig, { worktreesDir: "/t3-test-worktrees" } as never),
 );
 
 // Keep repository detection, branch selection and worktree creation on the real Git path.
