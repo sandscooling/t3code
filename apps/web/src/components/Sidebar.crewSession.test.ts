@@ -1,7 +1,9 @@
 import { ProviderInstanceId, type ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveSidebarThreadStatus, resolveThreadStatusPill } from "./Sidebar.logic";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+
+import { resolveThreadStatusPill } from "./Sidebar.logic";
 
 // Fork: crew sessions (threads another session spawned) read Idle between turns.
 describe("crew session status", () => {
@@ -87,6 +89,6 @@ describe("crew session status", () => {
   it("keeps the group's active count to Working and Waiting", () => {
     // The project group counts "working" and "waiting"; an idle crew session
     // resolves to "ready", so it is not counted.
-    expect(resolveSidebarThreadStatus(crew)).toBe("ready");
+    expect(resolveThreadListStatus(crew)).toBe("ready");
   });
 });

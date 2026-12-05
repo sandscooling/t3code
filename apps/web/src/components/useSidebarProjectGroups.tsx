@@ -21,11 +21,8 @@ import {
   sliceSidebarGroupForDrag,
   type SidebarGroupLead,
 } from "./Sidebar.groups";
-import {
-  resolveSidebarThreadStatus,
-  type SidebarListItem,
-  type SidebarSection,
-} from "./Sidebar.logic";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { type SidebarListItem, type SidebarSection } from "./Sidebar.logic";
 import { SidebarProjectGroupHeader } from "./SidebarProjectGroupHeader";
 import type { useOrchestratorColors } from "./useOrchestratorColors";
 
@@ -154,7 +151,7 @@ export function useSidebarThreadGroups(input: {
           visibleSnoozed: snoozedShelfExpanded ? rows.snoozed : bucket.snoozed.filter(isRoute),
           // A thread waiting on background work (v1's "monitoring") is still in flight.
           workingCount: [...bucket.pinned, ...bucket.active, ...bucket.snoozed].filter((thread) => {
-            const status = resolveSidebarThreadStatus(thread);
+            const status = resolveThreadListStatus(thread);
             return status === "working" || status === "waiting";
           }).length,
         },
