@@ -254,8 +254,8 @@ const wakeDestination = Effect.fn("SessionMcpService.wakeDestination")(function*
   for (const [index, thread] of chain.entries()) {
     const successor = chain[index + 1];
     if (successor === undefined) return thread;
-    // The shell's mark counts a web-made task's posts as the user's, so only a hop it flags is
-    // read. A queued run starting keeps its message's createdAt, so that is what is compared.
+    // The shell's mark moves when a queued message starts (updatedAt), so only a hop it flags is
+    // read, and the message's createdAt is what is compared.
     const marked = thread.latestUserAuthoredMessageAt;
     if (
       marked != null &&

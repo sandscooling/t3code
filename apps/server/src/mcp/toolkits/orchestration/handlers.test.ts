@@ -1549,7 +1549,7 @@ it.effect("forwards a wake along handoffs, except to a caller on the chain or a 
     const fromSuccessor = yield* ok(third, "session_wake", { name: first, message: "Why?" });
     expect(fromSuccessor).toEqual({ threadId: first, name: "Lead-1", delivery: "started" });
 
-    // A task made in the app posts as the user, but that is not the user reopening Lead-2.
+    // A task's post into Lead-2 is not the user reopening it, and it leaves the user mark unset.
     yield* TestClock.adjust("1 second");
     const tasks = yield* ScheduledTaskService.ScheduledTaskService;
     const { task } = yield* tasks.upsert({
@@ -1565,7 +1565,7 @@ it.effect("forwards a wake along handoffs, except to a caller on the chain or a 
       interactionMode: "default",
     });
     yield* tasks.runNow({ id: task.id });
-    expect((yield* shellOf(second)).latestUserAuthoredMessageAt).not.toBeNull();
+    expect((yield* shellOf(second)).latestUserAuthoredMessageAt).toBeNull();
     expect(
       yield* ok(orchestratorId, "session_wake", { name: "Lead-1", message: "Still there?" }),
     ).toMatchObject({ threadId: third, forwardedFrom: first });
