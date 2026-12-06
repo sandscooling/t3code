@@ -2720,6 +2720,7 @@ const turnStartWithMissingWorktree = (
                 checkpointScopes: [{ id: "scope:guard" }],
                 contextHandoffs: [],
                 contextTransfers: [],
+                providerTurns: [],
                 turnItems: [],
                 hasConversation: true,
               } as never),
