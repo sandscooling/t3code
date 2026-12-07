@@ -182,9 +182,7 @@ export default mergeConfig(
       // Parallel sqlite/git/worktree/orchestration tests introduce load-sensitive flakes.
       fileParallelism: false,
       sequence: { sequencer: WeightedShardSequencer },
-      // Fork: resolves the 8.3 short form of TEMP before any test runs (see the file).
       setupFiles: [
-        "./test/setupWindowsTempPath.ts",
         "./src/testUtils/gitConfig.setup.ts",
         "./src/testUtils/managedServiceEnv.setup.ts",
       ],

@@ -48,16 +48,9 @@ Always available to every agent session, with no setting to turn on:
 ### Fixes
 
 - Git remotes whose URL contains a space are read correctly.
-- Database backups and `t3 service install` work on Windows (file flush fixes).
-- A failed bootstrap teardown no longer crashes the desktop backend.
-- The project favicon path uses POSIX separators on Windows.
 - Preview tool waits are capped at 45 seconds so they finish inside the agent's 60 second tool-call limit.
 - A background-work notice gives each command its own outcome, so a stopped command and a later one with the same description that finished no longer both read as stopped; same-named commands carry their task id.
 - In the desktop app, a hidden browser tab resized to fill takes the panel's size, not the phone width of an earlier preset.
-
-### Windows test suite
-
-Upstream CI does not run on Windows. The fork adds 8.3 `TEMP` path handling and other test fixes so the server suite runs here. A few upstream tests still fail on Windows for reasons outside the fork.
 
 ## Building
 

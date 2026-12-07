@@ -98,10 +98,6 @@ export const readBootstrapEnvelope = Effect.fn("readBootstrapEnvelope")(function
       stream.removeListener("error", handleError);
       input.removeListener("line", handleLine);
       input.removeListener("close", handleClose);
-      // Teardown can still fail asynchronously after its listener is gone, as an uncaught exception.
-      // On Windows `resolveFdPath` has no `/proc/self/fd`, so the stream owns the caller's descriptor
-      // and closing it again raises EBADF. The envelope is done with, so nothing is worth surfacing.
-      stream.on("error", ignoreTeardownError);
       input.close();
       stream.destroy();
     };
@@ -169,8 +165,6 @@ const isFdReady = (fd: number) =>
         isUnavailableBootstrapFdError(error.cause) ? Effect.succeed(false) : Effect.fail(error),
     }),
   );
-
-const ignoreTeardownError = (): void => {};
 
 const makeBootstrapInputStream = Effect.fn("bootstrap.makeBootstrapInputStream")(function* (
   fd: number,

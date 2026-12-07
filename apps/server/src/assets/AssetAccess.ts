@@ -848,14 +848,7 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
       if (sourceFaviconPath && !isProjectFaviconPath(sourceFaviconPath)) {
         return yield* new AssetPreviewTypeValidationError({ resource: input.resource });
       }
-      // Workspace-relative paths are POSIX on the wire, but path.relative gives Windows separators
-      // here, so normalise. An external override is an absolute path the client sent, so it goes back
-      // unchanged; sourceFaviconPath stays native below, where the filesystem needs it.
-      sourcePath = sourceFaviconPath
-        ? isExternalOverride
-          ? sourceFaviconPath
-          : sourceFaviconPath.replaceAll("\\", "/")
-        : undefined;
+      sourcePath = sourceFaviconPath ?? undefined;
       const canonicalFaviconPath = sourceFaviconPath
         ? yield* (
             isExternalOverride

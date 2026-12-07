@@ -4,9 +4,6 @@
  * deletes them. Its own worktrees live under `ServerConfig.worktreesDir`, so
  * that directory is the line between the two.
  */
-// @effect-diagnostics nodeBuiltinImport:off - native realpath; see realPathOfNearestAncestor.
-import * as NodeFSP from "node:fs/promises";
-
 import {
   GitCommandError,
   type OrchestrationV2ProviderThread,
@@ -14,7 +11,6 @@ import {
   type OrchestrationV2TurnItem,
   type VcsRemoveWorktreeInput,
 } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -37,17 +33,15 @@ export class AttachedWorktreeMissingError extends Schema.TaggedError<AttachedWor
 
 /**
  * The real path of `resolved`, or for a missing path its nearest existing ancestor's plus the
- * missing tail, so a gone worktree under a junction lands where its root does. Native realpath,
- * because Effect's FileSystem.realPath leaves Windows 8.3 short names (C:\Users\KEVINL~1) as is.
+ * missing tail, so a gone worktree under a symlink lands where its root does.
  */
 const realPathOfNearestAncestor = Effect.fnUntraced(function* (resolved: string) {
+  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const missing: Array<string> = [];
   let current = resolved;
   for (;;) {
-    const real = yield* Effect.promise(() =>
-      NodeFSP.realpath(current).then(Option.some, () => Option.none<string>()),
-    );
+    const real = yield* fs.realPath(current).pipe(Effect.option);
     if (Option.isSome(real)) return path.join(real.value, ...missing.toReversed());
     const parent = path.dirname(current);
     if (parent === current) return resolved;
@@ -58,16 +52,13 @@ const realPathOfNearestAncestor = Effect.fnUntraced(function* (resolved: string)
 
 /**
  * Canonical form for comparing paths: the real path (see above), normalized,
- * without a trailing separator, and lowercased on Windows where paths are
- * case-insensitive.
+ * without a trailing separator.
  */
 const comparablePath = Effect.fnUntraced(function* (target: string) {
   const path = yield* Path.Path;
   const real = yield* realPathOfNearestAncestor(path.resolve(target));
-  const trimmed = path.normalize(real).replace(/[\\/]+$/, "");
-  const key =
-    trimmed.length === 0 || /^[A-Za-z]:$/.test(trimmed) ? `${trimmed}${path.sep}` : trimmed;
-  return (yield* HostProcess.Platform) === "win32" ? key.toLowerCase() : key;
+  const trimmed = path.normalize(real).replace(/\/+$/, "");
+  return trimmed.length === 0 ? path.sep : trimmed;
 });
 
 /** True when `target` sits strictly inside `root`; false when outside or equal. */
@@ -89,7 +80,7 @@ export const isInsideT3WorktreesDir = Effect.fnUntraced(function* (target: strin
 });
 
 /** What ProviderTurnStartService's layer needs for the guard below. */
-export type AttachedWorktreeGuardServices = ServerConfig | Path.Path;
+export type AttachedWorktreeGuardServices = ServerConfig | FileSystem.FileSystem | Path.Path;
 
 /**
  * ProviderTurnStartService's guard for a missing worktree: one outside T3's worktrees dir was

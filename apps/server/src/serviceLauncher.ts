@@ -374,14 +374,13 @@ async function syncFile(filePath: string): Promise<void> {
 
 // Fsync makes renames durable; Windows returns EPERM and NTFS journals them itself.
 async function syncDirectory(directory: string): Promise<void> {
-  let handle: NodeFSP.FileHandle | undefined;
+  const handle = await NodeFSP.open(directory, "r");
   try {
-    handle = await NodeFSP.open(directory, "r");
     await handle.sync();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
   } finally {
-    await handle?.close().catch(() => undefined);
+    await handle.close();
   }
 }
 

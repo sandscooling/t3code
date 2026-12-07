@@ -6,7 +6,6 @@ import * as NodePath from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { type OrchestrationV2ProviderThread, ProviderInstanceId } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -34,16 +33,6 @@ it.effect("tells T3's own worktrees from attached ones, even when missing", () =
     expect(yield* isInsideT3WorktreesDir(NodePath.join(tempDir(), "lane"))).toBe(false);
     expect(yield* isInsideT3WorktreesDir(`${worktreesDir}-sibling`)).toBe(false);
   }).pipe(Effect.provide(layer)),
-);
-
-it.effect("compares paths without regard to case or slash direction on Windows", () =>
-  Effect.gen(function* () {
-    // A root that does not exist compares by its normalized absolute path,
-    // so this holds on any host once the platform says Windows.
-    const root = NodePath.join(tempDir(), "Missing-Root");
-    const child = NodePath.join(root, "Lane").toUpperCase().replaceAll("\\", "/");
-    expect(yield* isInsideDirectory(root, child)).toBe(true);
-  }).pipe(Effect.provideService(HostProcess.Platform, "win32"), Effect.provide(NodeServices.layer)),
 );
 
 it.effect("refuses to remove a worktree outside T3's own dir", () =>
@@ -111,11 +100,9 @@ it.effect("accepts only a listed worktree with the named branch checked out", ()
     const lane = tempDir();
     const file = NodePath.join(lane, "file.txt");
     NodeFS.writeFileSync(file, "");
-    // Git reports forward slashes on Windows; the caller may not.
-    const gitReported = lane.replaceAll("\\", "/");
     const worktrees = [
       { branch: "main", path: projectRoot },
-      { branch: "lane/T-1", path: gitReported },
+      { branch: "lane/T-1", path: lane },
     ];
     const check = (path: string, branch = "lane/T-1") =>
       checkAttachedWorktree({ projectRoot, path, branch, worktrees });
@@ -143,27 +130,20 @@ it.effect("accepts only a listed worktree with the named branch checked out", ()
     expect(yield* check(`${lane}${NodePath.sep}`)).toEqual({
       ok: true,
       branch: "lane/T-1",
-      worktreePath: gitReported,
+      worktreePath: lane,
     });
   }).pipe(Effect.provide(NodeServices.layer)),
 );
 
 it.effect("places a missing worktree by its nearest existing ancestor's real path", () =>
   Effect.gen(function* () {
-    // A worktrees dir reached through a junction: the root resolves, and so
+    // A worktrees dir reached through a symlink: the root resolves, and so
     // must the missing worktree below it, or T3's own worktree reads as attached.
     const realRoot = tempDir();
     const linked = NodePath.join(tempDir(), "linked");
-    NodeFS.symlinkSync(realRoot, linked, "junction");
+    NodeFS.symlinkSync(realRoot, linked);
     expect(yield* isInsideDirectory(linked, NodePath.join(linked, "repo", "gone"))).toBe(true);
     expect(yield* isInsideDirectory(realRoot, NodePath.join(linked, "repo", "gone"))).toBe(true);
     expect(yield* isInsideDirectory(linked, NodePath.join(tempDir(), "repo", "gone"))).toBe(false);
-
-    // The same directory spelled two ways (an 8.3 short name and its long
-    // form on Windows; identical elsewhere) is one place.
-    const spelled = tempDir();
-    const long = NodeFS.realpathSync.native(spelled);
-    expect(yield* isInsideDirectory(spelled, NodePath.join(long, "repo", "gone"))).toBe(true);
-    expect(yield* isInsideDirectory(long, NodePath.join(spelled, "repo", "gone"))).toBe(true);
   }).pipe(Effect.provide(NodeServices.layer)),
 );
