@@ -333,7 +333,6 @@ describe("grouped sidebar sorting strategy", () => {
       lead,
       settledOrder: [],
       settledExpanded: true,
-      boundaryLabelHeight: 24,
     });
     return new Map(
       items.map((item, index) => [sidebarListItemId(item), strategy({ ...args, index })]),
