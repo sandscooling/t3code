@@ -510,7 +510,9 @@ const seed = (input: {
         commandId,
         threadId,
         ...(input.spawnedBy === undefined ? {} : { spawnedByThreadId: input.spawnedBy }),
-        ...(input.group === undefined ? {} : { group: input.group }),
+        ...(input.group === undefined
+          ? {}
+          : { group: { id: input.group.replaceAll(".", "-"), name: input.group } }),
       }));
     }
     if (input.pinKey !== undefined) {
@@ -772,12 +774,12 @@ it.effect(
       yield* seedOrchestrator;
       const spawned = yield* ok(orchestratorId, "session_spawn", {
         name: "L2-dev",
-        group: "L2",
+        group: "lane.L2",
         message: "Build the lane.",
       });
       expect(spawned).toMatchObject({
         name: "L2-dev",
-        group: "L2",
+        group: "lane.L2",
         projectId,
         instanceId: "claudeAgent",
         model: "claude-opus-5",
@@ -789,7 +791,8 @@ it.effect(
       const thread = yield* shellOf(spawned.threadId);
       expect(thread).toMatchObject({
         title: "L2-dev",
-        group: "L2",
+        // A lane is a thread group, written while Thread groups is off; ids allow no dots.
+        group: { id: "lane-L2", name: "lane.L2" },
         spawnedByThreadId: orchestratorId,
         runtimeMode: "full-access",
         createdBy: "agent",
@@ -804,6 +807,8 @@ it.effect(
         createdBy: "agent",
       });
       expect((yield* shellOf(orchestratorId)).group == null).toBe(true);
+      const listed = yield* ok(orchestratorId, "session_list", { group: "lane.L2" });
+      expect(listed.sessions).toMatchObject([{ name: "L2-dev", group: "lane.L2" }]);
     }).pipe(Effect.provide(makeHarness([]))),
 );
 
@@ -2917,7 +2922,7 @@ it.effect(
       expect(standalone).toMatchObject({ projectId: otherProjectId, adopted: [] });
       expect(yield* shellOf(standalone.threadId)).toMatchObject({
         spawnedByThreadId: null,
-        group: "orchestrator",
+        group: { id: "orchestrator", name: "orchestrator" },
         projectId: otherProjectId,
       });
       const child = yield* ok(lead, "session_spawn", {
@@ -3005,7 +3010,7 @@ it.effect(
       });
       expect(yield* shellOf("thread:idle")).toMatchObject({
         spawnedByThreadId: null,
-        group: "L8",
+        group: { id: "L8", name: "L8" },
         settledOverride: null,
       });
       // By threadId in another project, on a settled session, which stays settled.

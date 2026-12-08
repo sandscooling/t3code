@@ -11,7 +11,8 @@ There is nothing to turn on: every agent session has these tools.
 
 Every agent session gets nine tools:
 
-- **session_spawn** starts a new session, titled with the name you give it, filed under a group,
+- **session_spawn** starts a new session, titled with the name you give it, filed under a group
+  (a thread group, which the sidebar shows only while Settings, Labs, Thread groups is on),
   and kicked off with an opening message. It starts in the caller's project unless the agent names
   another, so one long-lived orchestrator can run work in all of your projects. It runs on that
   project's main checkout, or in an existing git worktree (see

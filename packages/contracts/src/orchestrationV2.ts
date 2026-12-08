@@ -178,6 +178,14 @@ export const OrchestrationV2WorkflowOrigin = Schema.Struct({
 });
 export type OrchestrationV2WorkflowOrigin = typeof OrchestrationV2WorkflowOrigin.Type;
 
+/** The git work a move sent with its import, so a retry confirms that import as sent. */
+const OrchestrationV2ThreadHandoffBundle = Schema.Struct({
+  attachmentId: TrimmedNonEmptyString.check(Schema.isMaxLength(256)),
+  branch: Schema.NullOr(GitRefName),
+  tip: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
+  snapshot: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
+});
+
 /**
  * A thread moving to a linked environment. `pending` waits for the thread's turn to end;
  * `departing` takes no new runs; `departed` continues there as `threadId` and only reads here.
@@ -201,6 +209,7 @@ export const OrchestrationV2ThreadHandoff = Schema.Union([
     projectId: Schema.optional(ProjectId),
     continuationPrompt: Schema.optional(Schema.String),
     confirmingImport: Schema.optionalKey(Schema.Literal(true)),
+    sentBundle: Schema.optionalKey(OrchestrationV2ThreadHandoffBundle),
   }),
   Schema.Struct({
     state: Schema.Literal("departed"),
@@ -562,6 +571,13 @@ export function missingWorkspacePath(message: string | null | undefined): string
     : cwd;
 }
 
+// A group is joined across environments by id. A name alone can collide on unrelated machines.
+export const ThreadGroup = Schema.Struct({
+  id: TrimmedNonEmptyString.check(Schema.isMaxLength(64), Schema.isPattern(/^[a-zA-Z0-9_-]+$/)),
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(80), Schema.isPattern(/^[^\p{Cc}]+$/u)),
+});
+export type ThreadGroup = typeof ThreadGroup.Type;
+
 export const OrchestrationV2AppThread = Schema.Struct({
   ...OrchestrationV2CreationFields,
   id: ThreadId,
@@ -584,11 +600,12 @@ export const OrchestrationV2AppThread = Schema.Struct({
   delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
   workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
   handoff: Schema.optional(OrchestrationV2ThreadHandoff),
+  /** Local branches from a previous move. The original child threads stay on the source. */
+  movedSubagentBranches: Schema.optional(Schema.Array(GitRefName)),
   lineage: OrchestrationV2AppThreadLineage,
-  // Fork: session lane, the session that spawned this one (mutable, unlike
-  // lineage), and the sibling that replaced it on handoff. Optional so
-  // threads written before these fields decode; absent means null.
-  group: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
+  // Fork: the session that spawned this one (mutable, unlike lineage), and the
+  // sibling that replaced it on handoff. Optional so threads written before these
+  // fields decode; absent means null. A session lane is upstream's `group`.
   spawnedByThreadId: Schema.optional(Schema.NullOr(ThreadId)),
   successorThreadId: Schema.optional(Schema.NullOr(ThreadId)),
   // Fork: the sessions that handed off to this one, nearest first, kept here so the
@@ -627,6 +644,7 @@ export const OrchestrationV2AppThread = Schema.Struct({
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /** Absent on threads written before tags existed; read as empty. */
   tags: Schema.optional(StoredThreadTags),
+  group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
   lastVisitedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
@@ -1616,6 +1634,7 @@ export type OrchestrationV2NotificationSource = typeof OrchestrationV2Notificati
 
 export const OrchestrationV2Notification = Schema.Struct({
   source: OrchestrationV2NotificationSource,
+  sourceRunId: Schema.optional(RunId),
   outcome: OrchestrationV2NotificationOutcome,
   summary: TrimmedNonEmptyString,
   detail: Schema.optional(Schema.String),
@@ -2611,7 +2630,6 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   issues: Schema.optional(Schema.Array(ThreadIssueLink)),
   lineage: OrchestrationV2AppThreadLineage,
   // Fork: see OrchestrationV2AppThread.
-  group: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   spawnedByThreadId: Schema.optional(Schema.NullOr(ThreadId)),
   successorThreadId: Schema.optional(Schema.NullOr(ThreadId)),
   handoffPredecessorThreadIds: Schema.optional(Schema.Array(ThreadId)),
@@ -2675,6 +2693,7 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /** Absent on threads written before tags existed; read as empty. */
   tags: Schema.optional(StoredThreadTags),
+  group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
   lastVisitedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
@@ -2709,7 +2728,6 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   issues: OrchestrationV2ThreadShell.fields.issues,
   lineage: Schema.optionalKey(OrchestrationV2ThreadShell.fields.lineage),
   // Fork: session fields, or a live patch would strip them on decode.
-  group: OrchestrationV2ThreadShell.fields.group,
   spawnedByThreadId: OrchestrationV2ThreadShell.fields.spawnedByThreadId,
   successorThreadId: OrchestrationV2ThreadShell.fields.successorThreadId,
   handoffPredecessorThreadIds: OrchestrationV2ThreadShell.fields.handoffPredecessorThreadIds,
@@ -2768,6 +2786,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   activeOrderKey: OrchestrationV2ThreadShell.fields.activeOrderKey,
   activeOrderAt: OrchestrationV2ThreadShell.fields.activeOrderAt,
   tags: OrchestrationV2ThreadShell.fields.tags,
+  group: OrchestrationV2ThreadShell.fields.group,
   toolOverrides: OrchestrationV2ThreadShell.fields.toolOverrides,
   lastVisitedAt: OrchestrationV2ThreadShell.fields.lastVisitedAt,
   opens: OrchestrationV2ThreadShell.fields.opens,
@@ -3681,6 +3700,8 @@ export const OrchestrationV2Command = Schema.Union([
     branch: Schema.NullOr(GitRefName),
     worktreePath: Schema.NullOr(TrimmedNonEmptyString),
     toolOverrides: Schema.optional(ThreadToolOverrides),
+    /** The group the new thread starts in. Ignored while Thread groups is off. */
+    group: Schema.optional(ThreadGroup),
     /** Only the server sets this; a client's thread.create never carries one. */
     linkOrigin: Schema.optional(OrchestrationV2LinkOrigin),
     /** Only the server sets this, with `linkOrigin`, for a linked environment's delegated task. */
@@ -3803,6 +3824,14 @@ export const OrchestrationV2Command = Schema.Union([
     tagged: Schema.Boolean,
   }),
   Schema.Struct({
+    /** Joins a group (object) or leaves it (null). Rejected when the thread is not in `expectedGroup`. */
+    type: Schema.Literal("thread.group.set"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    group: Schema.NullOr(ThreadGroup),
+    expectedGroup: Schema.optional(Schema.NullOr(ThreadGroup)),
+  }),
+  Schema.Struct({
     /** Replaces the thread's tool switches; the next turn starts a session with them. */
     type: Schema.Literal("thread.tool-overrides.set"),
     commandId: CommandId,
@@ -3853,10 +3882,10 @@ export const OrchestrationV2Command = Schema.Union([
     limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecoveryUpdate)),
     /** Link (object) or unlink (null) a pull request; absent leaves it unchanged. */
     linkedPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
-    // Fork: set (value) or clear (null); absent leaves it unchanged. The
-    // spawner and successor must be other, undeleted threads. Handoff predecessors
-    // replace the list and may name deleted threads.
-    group: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
+    // Fork: set (value) or clear (null); absent leaves it unchanged. `group` files a
+    // session lane even while Thread groups is off. The spawner and successor must be
+    // other, undeleted threads. Handoff predecessors replace the list.
+    group: Schema.optional(Schema.NullOr(ThreadGroup)),
     spawnedByThreadId: Schema.optional(Schema.NullOr(ThreadId)),
     successorThreadId: Schema.optional(Schema.NullOr(ThreadId)),
     handoffPredecessorThreadIds: Schema.optional(Schema.Array(ThreadId)),
@@ -4627,6 +4656,8 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
   workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy,
+  /** The group a new thread starts in. Ignored for an existing thread or while Thread groups is off. */
+  group: Schema.optional(ThreadGroup),
   initialMessage: Schema.optional(
     Schema.Struct({
       messageId: Schema.optional(MessageId),

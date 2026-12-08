@@ -110,7 +110,7 @@ export const SessionSpawnInput = Schema.Struct({
   ),
   group: SessionName.annotate({
     description:
-      "Group the session belongs to, e.g. a ticket id. Sessions sharing a group render together in the sidebar. Same character rules as name.",
+      "Group the session belongs to, e.g. a ticket id. It files the session in a thread group of that name, which the sidebar shows only while Settings > Labs > Thread groups is on. Same character rules as name.",
   }),
   message: Schema.String.annotate({
     description:

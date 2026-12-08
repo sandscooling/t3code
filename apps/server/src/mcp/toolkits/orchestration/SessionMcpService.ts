@@ -16,6 +16,7 @@ import {
   SESSION_SUCCESSOR_MAX_HOPS,
   ThreadId,
   type ModelSelection,
+  type ThreadGroup,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItem,
@@ -144,6 +145,9 @@ const sessionStatus = (thread: OrchestrationV2ThreadShell, held: boolean): Sessi
       : (thread.pendingBackgroundTasks ?? []).length > 0
         ? "monitoring"
         : "ready";
+
+// A lane is filed as an upstream thread group named after it. Group ids allow no dots.
+const laneGroup = (lane: string): ThreadGroup => ({ id: lane.replaceAll(".", "-"), name: lane });
 
 const PREVIEW_LIMIT = 160;
 
@@ -862,7 +866,7 @@ const make = Effect.gen(function* () {
       type: "thread.metadata.update",
       commandId: yield* newCommandId,
       threadId,
-      group: input.group,
+      group: laneGroup(input.group),
       ...(spawnedByThreadId === undefined ? {} : { spawnedByThreadId }),
       // Fork: kept on the successor, so its servers panel still finds the servers a
       // predecessor started after the install prune deletes that predecessor's thread.
@@ -1082,7 +1086,9 @@ const make = Effect.gen(function* () {
       // reads as "still running". The caller's own row stays regardless,
       // since it is the only place a session reads its own threadId.
       .filter((thread) => thread.id === caller.id || thread.settledOverride !== "settled")
-      .filter((thread) => input.group === undefined || thread.group === input.group);
+      .filter(
+        (thread) => input.group === undefined || thread.group?.id === laneGroup(input.group).id,
+      );
     const questions = new Map(
       yield* Effect.forEach(
         listed.flatMap((thread) =>
@@ -1102,7 +1108,7 @@ const make = Effect.gen(function* () {
       sessions: listed.map((thread) => ({
         threadId: thread.id,
         name: thread.title,
-        group: thread.group ?? null,
+        group: thread.group?.name ?? null,
         projectId: thread.projectId,
         project: projectNames.get(thread.projectId) ?? thread.projectId,
         status: sessionStatus(thread, held.has(thread.id)),

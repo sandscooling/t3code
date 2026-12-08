@@ -69,12 +69,13 @@ it.effect("sets, keeps, and clears group, spawner, and successor through metadat
     const parent = ThreadId.make("thread:fork-parent");
     const child = ThreadId.make("thread:fork-child");
     const successor = ThreadId.make("thread:fork-successor");
+    const lane = { id: "lane-a", name: "lane-a" };
     yield* createThread(parent);
     yield* createThread(child);
     yield* createThread(successor);
 
     const fresh = yield* projections.getThreadShell(child);
-    assert.isNull(fresh?.group);
+    assert.notExists(fresh?.group);
     assert.isNull(fresh?.spawnedByThreadId);
     assert.isNull(fresh?.successorThreadId);
 
@@ -82,20 +83,21 @@ it.effect("sets, keeps, and clears group, spawner, and successor through metadat
       type: "thread.metadata.update",
       commandId: CommandId.make("fork-set"),
       threadId: child,
-      group: "lane-a",
+      // Fork: a lane group is written with Thread groups off (this layer's default).
+      group: lane,
       spawnedByThreadId: parent,
       successorThreadId: successor,
     });
     const set = yield* projections.getThread(child);
-    assert.equal(set.group, "lane-a");
+    assert.deepEqual(set.group, lane);
     assert.equal(set.spawnedByThreadId, parent);
     assert.equal(set.successorThreadId, successor);
     const shell = yield* projections.getThreadShell(child);
-    assert.equal(shell?.group, "lane-a");
+    assert.deepEqual(shell?.group, lane);
     assert.equal(shell?.spawnedByThreadId, parent);
     assert.equal(shell?.successorThreadId, successor);
     const snapshot = yield* projections.getShellSnapshot();
-    assert.equal(snapshot.threads.find((thread) => thread.id === child)?.group, "lane-a");
+    assert.deepEqual(snapshot.threads.find((thread) => thread.id === child)?.group, lane);
 
     // An update that omits the fields leaves them alone.
     yield* orchestrator.dispatch({
@@ -106,7 +108,7 @@ it.effect("sets, keeps, and clears group, spawner, and successor through metadat
     });
     const renamed = yield* projections.getThread(child);
     assert.equal(renamed.title, "Renamed");
-    assert.equal(renamed.group, "lane-a");
+    assert.deepEqual(renamed.group, lane);
     assert.equal(renamed.spawnedByThreadId, parent);
     assert.equal(renamed.successorThreadId, successor);
 
@@ -119,7 +121,7 @@ it.effect("sets, keeps, and clears group, spawner, and successor through metadat
       successorThreadId: null,
     });
     const cleared = yield* projections.getThreadShell(child);
-    assert.isNull(cleared?.group);
+    assert.notExists(cleared?.group);
     assert.isNull(cleared?.spawnedByThreadId);
     assert.isNull(cleared?.successorThreadId);
   }).pipe(Effect.provide(testLayer)),
@@ -152,7 +154,7 @@ it.effect("refuses a spawner or successor that is the thread itself, missing, or
           type: "thread.metadata.update",
           commandId: CommandId.make(`fork-refused-${index}`),
           threadId: thread,
-          group: "lane-b",
+          group: { id: "lane-b", name: "lane-b" },
           ...fields,
         }),
       );

@@ -290,6 +290,8 @@ describe("grouped sidebar drag slice", () => {
       section: "pinned",
       pinnedOrder: ["e:a2", "e:p1"],
       activeOrder: ["e:a1"],
+      rows: ["e:a2", "e:p1"],
+      group: null,
     });
     // Rows from other groups are not in the slice, so they are not targets.
     expect(resolveSidebarDropTarget(slice, "e:a2", "e:b1")).toBeNull();
@@ -299,6 +301,7 @@ describe("grouped sidebar drag slice", () => {
 describe("grouped sidebar sorting strategy", () => {
   function heightOf(item: SidebarListItem) {
     if (item.kind === "thread") return item.section === "settled" ? 36 : 82;
+    if (item.kind === "group") return 32;
     if (item.marker === "group-header" || item.marker.endsWith("header")) {
       return item.marker === "pinned-header" ? 0 : 32;
     }

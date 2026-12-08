@@ -6,11 +6,11 @@ never touch it.
 
 ## Terms
 
-| Term         | Meaning                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------- |
-| Group        | A label shared by threads that belong together, such as one ticket. Stored as `group`.      |
-| Orchestrator | A thread that spawned others. Each one it spawned records it as `spawnedByThreadId`.        |
-| Crew session | A thread with a `spawnedByThreadId`. Clients label it Idle between turns and keep it quiet. |
+| Term         | Meaning                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| Group        | A lane shared by threads that belong together, such as one ticket. Stored as a thread group. |
+| Orchestrator | A thread that spawned others. Each one it spawned records it as `spawnedByThreadId`.         |
+| Crew session | A thread with a `spawnedByThreadId`. Clients label it Idle between turns and keep it quiet.  |
 
 ## The tools
 
@@ -53,6 +53,12 @@ user made does, so a hub orchestrator can start a project's orchestrator without
 `session_release` lets the recorded spawner, and only it, clear the link later by setting it to
 null, with no other side effect. The spawner stays ungrouped, since one orchestrator drives many
 lanes.
+
+A lane is upstream's thread group (`ThreadGroup`), id the lane with dots made hyphens (group ids
+allow none), name the lane itself; `session_list` filters on that id and reports the name. The
+fork's `thread.metadata.update` writes it even while Labs Thread groups is off, because crews rely
+on lanes and upstream only hides groups in clients then. A fork of a session does not inherit its
+lane unless the setting is on (upstream's rule).
 The settle cascade is not in the tool: it is
 [spawnedSessions.ts](../../apps/server/src/orchestration-v2/spawnedSessions.ts), reached from the
 Orchestrator's `dispatchWithReceipt`. Every explicit `thread.settle`, from the tool, the sidebar,

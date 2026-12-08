@@ -69,7 +69,6 @@ export const THREAD_SHELL_WIRE_POLICY = {
   issues: "keep",
   lineage: "derived",
   // Fork: session fields keep their pre-compact wire form (absent and null both mean none).
-  group: "keep",
   spawnedByThreadId: "keep",
   successorThreadId: "keep",
   handoffPredecessorThreadIds: "keep",
@@ -122,6 +121,7 @@ export const THREAD_SHELL_WIRE_POLICY = {
   activeOrderKey: "keep",
   activeOrderAt: "keep",
   tags: "keep",
+  group: "keep",
   toolOverrides: "keep",
   lastVisitedAt: "null",
   opens: "null",

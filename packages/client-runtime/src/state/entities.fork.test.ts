@@ -10,20 +10,18 @@ import { deriveThreadRuntime } from "./threadExecution.ts";
 const environmentId = EnvironmentId.make("environment-v2");
 
 describe("V2 client presentation", () => {
-  // Fork: lane, spawn lineage and successor reach the client only when sent.
+  // Fork: spawn lineage and successor reach the client only when sent.
   it("copies the fork's session fields when present and leaves them absent otherwise", () => {
     const shell = presentThreadShell(environmentId, {
       ...v2ThreadShell,
-      group: "v2-web-sidebar",
       spawnedByThreadId: ThreadId.make("thread-orchestrator"),
       successorThreadId: null,
     });
-    expect(shell.group).toBe("v2-web-sidebar");
     expect(shell.spawnedByThreadId).toBe("thread-orchestrator");
     expect(shell.successorThreadId).toBeNull();
 
     const bare = presentThreadShell(environmentId, v2ThreadShell);
-    for (const key of ["group", "spawnedByThreadId", "successorThreadId"]) {
+    for (const key of ["spawnedByThreadId", "successorThreadId"]) {
       expect(bare).not.toHaveProperty(key);
     }
   });

@@ -2182,8 +2182,7 @@ export function threadShellFromProjection(
       ? {}
       : { activeOrderAt: projection.thread.activeOrderAt ?? null }),
     lineage: projection.thread.lineage,
-    // Fork: session lane, spawner, and handoff successor.
-    group: projection.thread.group ?? null,
+    // Fork: spawner, handoff successor and predecessors.
     spawnedByThreadId: projection.thread.spawnedByThreadId ?? null,
     successorThreadId: projection.thread.successorThreadId ?? null,
     ...(projection.thread.handoffPredecessorThreadIds?.length
@@ -2264,6 +2263,7 @@ export function threadShellFromProjection(
 
     autoSettleDisabledAt: projection.thread.autoSettleDisabledAt ?? null,
     pinOrderKey: projection.thread.pinOrderKey ?? null,
+    ...(projection.thread.group ? { group: projection.thread.group } : {}),
     ...(projection.thread.tags?.length ? { tags: projection.thread.tags } : {}),
     ...(projection.thread.toolOverrides === undefined
       ? {}
@@ -2524,8 +2524,7 @@ function shellFromState(input: {
       ? {}
       : { activeOrderAt: input.state.thread.activeOrderAt ?? null }),
     lineage: input.state.thread.lineage,
-    // Fork: session lane, spawner, and handoff successor.
-    group: input.state.thread.group ?? null,
+    // Fork: spawner, handoff successor and predecessors.
     spawnedByThreadId: input.state.thread.spawnedByThreadId ?? null,
     successorThreadId: input.state.thread.successorThreadId ?? null,
     ...(input.state.thread.handoffPredecessorThreadIds?.length
@@ -2588,6 +2587,7 @@ function shellFromState(input: {
 
     autoSettleDisabledAt: input.state.thread.autoSettleDisabledAt ?? null,
     pinOrderKey: input.state.thread.pinOrderKey ?? null,
+    ...(input.state.thread.group ? { group: input.state.thread.group } : {}),
     ...(input.state.thread.tags?.length ? { tags: input.state.thread.tags } : {}),
     ...(input.state.thread.toolOverrides === undefined
       ? {}

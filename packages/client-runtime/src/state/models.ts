@@ -243,6 +243,7 @@ export interface EnvironmentThreadShell {
   readonly pinOrderKey: string | null;
   readonly activeOrderKey: string | null;
   readonly activeOrderAt?: string | null;
+  readonly group?: OrchestrationV2ThreadShell["group"];
   readonly pullRequests: ReadonlyArray<import("@t3tools/contracts").ThreadPullRequestLink>;
   readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
   readonly branchPullRequest?: ThreadLinkedPullRequest | null;
@@ -257,9 +258,8 @@ export interface EnvironmentThreadShell {
   /** Server-tracked open history for search ranking. */
   readonly opens?: import("@t3tools/contracts").OrchestrationV2ThreadOpens | null;
   readonly titleRegeneration?: { readonly requestId: string; readonly startedAt: string } | null;
-  // Fork: session lane, spawn lineage and handoff successor.
-  // Absent when the server omits them (a thread created in v2 has no lane).
-  readonly group?: OrchestrationV2ThreadShell["group"];
+  // Fork: spawn lineage and handoff successor.
+  // Absent when the server omits them (a thread created in v2 has none).
   readonly spawnedByThreadId?: OrchestrationV2ThreadShell["spawnedByThreadId"];
   readonly successorThreadId?: OrchestrationV2ThreadShell["successorThreadId"];
   readonly deletedAt: string | null;
@@ -437,6 +437,7 @@ export function presentThreadShell(
     ...(thread.activeOrderAt === undefined
       ? {}
       : { activeOrderAt: nullableIso(thread.activeOrderAt) }),
+    ...(thread.group ? { group: thread.group } : {}),
     ...(thread.lastVisitedAt === undefined
       ? {}
       : { lastVisitedAt: nullableIso(thread.lastVisitedAt) }),
@@ -449,7 +450,6 @@ export function presentThreadShell(
             startedAt: iso(thread.titleRegeneration.startedAt),
           },
     // Fork: copied only when present, so upstream-shaped shells are unchanged.
-    ...(thread.group === undefined ? {} : { group: thread.group }),
     ...(thread.spawnedByThreadId === undefined
       ? {}
       : { spawnedByThreadId: thread.spawnedByThreadId }),

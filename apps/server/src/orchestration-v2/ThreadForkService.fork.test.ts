@@ -130,16 +130,17 @@ const planFork = (sourceRun: OrchestrationV2Run, sourceThread: OrchestrationV2Ap
     });
   }).pipe(Effect.provide(ThreadForkService.layer));
 
-// Fork: the lane group follows the fork; the spawner and handoff successor do not.
-it.effect("keeps the source's group but not its spawner or successor", () =>
+// Fork: the spawner and handoff successor never follow a fork. Its group is upstream's choice
+// (the caller passes one while Thread groups is on), so the source's lane does not leak through.
+it.effect("keeps neither the source's spawner, successor, nor lane group", () =>
   Effect.gen(function* () {
     const result = yield* planFork(makeSourceRun("completed"), {
       ...makeSourceThread(),
-      group: "lane-a",
+      group: { id: "lane-a", name: "lane-a" },
       spawnedByThreadId: ThreadId.make("thread:fork-spawner"),
       successorThreadId: ThreadId.make("thread:fork-successor"),
     });
-    assert.equal(result.targetThread.group, "lane-a");
+    assert.isUndefined(result.targetThread.group);
     assert.isNull(result.targetThread.spawnedByThreadId);
     assert.isNull(result.targetThread.successorThreadId);
   }),
