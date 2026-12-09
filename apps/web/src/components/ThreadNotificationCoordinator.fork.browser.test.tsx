@@ -4,7 +4,9 @@ import type { ClientSettings } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { Atom, AtomRegistry } from "effect/reactivity";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import { stubGlobal } from "../../test/render";
 
@@ -161,6 +163,7 @@ vi.mock("./ui/toast", () => ({
 }));
 
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
+import { type ThreadPopout, useThreadPopoutStore } from "../threadPopoutStore";
 
 const shellAtom = Atom.family((_id: string) => Atom.make<unknown>(null));
 const environmentIdsAtom = Atom.make<ReadonlyArray<string>>(["env-1"]);
@@ -343,6 +346,28 @@ describe("thread notifications", () => {
     state.input = true;
     await app.render();
     expect(state.add).not.toHaveBeenCalled();
+  });
+
+  // The main window keeps the popped-out thread's route, so a dismiss ref would close it at once.
+  it("keeps a question's toast up for a thread popped out of the open route", async () => {
+    await using app = setup();
+    state.active.threadId = "thread-1";
+    const threadRef = { environmentId: "env-1", threadId: "thread-1" } as const;
+    useThreadPopoutStore.setState({
+      popouts: [
+        {
+          key: scopedThreadKey(threadRef as ScopedThreadRef),
+          window: { document: { hasFocus: () => false } },
+        } as unknown as ThreadPopout,
+      ],
+    });
+    onTestFinished(() => useThreadPopoutStore.setState({ popouts: [] }));
+    await app.render();
+    state.input = true;
+    await app.render();
+    const toast = state.add.mock.calls[0]?.[0];
+    expect(toast).toMatchObject({ id: "thread-attention:env-1:thread-1", timeout: 0 });
+    expect(toast?.data?.dismissOnActiveThreadRef).toBe(null);
   });
 
   it("restores a question's toast, silently, for a thread already waiting on load", async () => {

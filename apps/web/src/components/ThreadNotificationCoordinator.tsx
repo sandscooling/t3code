@@ -42,6 +42,7 @@ import {
   type ThreadNotificationKind,
   type ThreadNotificationObservation,
 } from "./ThreadNotificationCoordinator.logic";
+import { isThreadPoppedOut, isThreadPopoutFocused, revealThreadPopout } from "../threadPopoutStore";
 import { toastManager } from "./ui/toast";
 
 /**
@@ -187,7 +188,8 @@ export function startThreadNotifications(
     title: string,
   ) => {
     if (awaitsAnswer) standing.add(thread.id);
-    const toastKey = threadKey({ environmentId, threadId: thread.id });
+    const threadRef = { environmentId, threadId: thread.id };
+    const toastKey = threadKey(threadRef);
     const toastId: ToastId = toastManager.add({
       onRemove: (): void => forgetToast(toastKey, toastId),
       ...(awaitsAnswer
@@ -198,7 +200,8 @@ export function startThreadNotifications(
       description: thread.title,
       data: {
         hideCopyButton: true,
-        dismissOnActiveThreadRef: awaitsAnswer ? { environmentId, threadId: thread.id } : null,
+        // The main window's route stays on a popped-out thread's placeholder, which is not reading it.
+        dismissOnActiveThreadRef: awaitsAnswer && !isThreadPoppedOut(threadRef) ? threadRef : null,
         leadingIcon:
           status === "approval" ? (
             <ShieldQuestionIcon aria-hidden className="size-4 text-warning-foreground" />
@@ -214,6 +217,7 @@ export function startThreadNotifications(
         children: m(msg("Open thread")),
         onClick: () => {
           toastManager.close(toastId);
+          if (revealThreadPopout(threadRef)) return;
           void router.navigate({
             to: "/$environmentId/$threadId",
             params: { environmentId, threadId: thread.id },
@@ -233,7 +237,9 @@ export function startThreadNotifications(
     state: NotificationState,
   ) => {
     if (!getClientSettings().inAppNotificationsEnabled) return;
-    if (isActiveThread(environmentId, state.thread.id)) return;
+    const threadRef = { environmentId, threadId: state.thread.id };
+    if (isThreadPopoutFocused(threadRef)) return;
+    if (isActiveThread(environmentId, state.thread.id) && !isThreadPoppedOut(threadRef)) return;
     if (isHiddenThread(environmentId, state.thread.id)) return;
     showToast(
       environmentId,
@@ -271,6 +277,9 @@ export function startThreadNotifications(
         hasNotificationSound(getClientSettings().notificationMode),
       );
     }
+    const threadRef = { environmentId, threadId: thread.id };
+    // A thread watched in its own focused window needs no toast or OS notification.
+    if (isThreadPopoutFocused(threadRef)) return;
     const onScreen = document.visibilityState === "visible" && document.hasFocus();
     // Fork: a question must still be waiting when the reader comes back, so its
     // toast does not depend on focus (a browser preview or dictation can hold it).
@@ -278,7 +287,8 @@ export function startThreadNotifications(
     if (
       kind === "input" &&
       inAppNotificationsEnabled &&
-      !isActiveThread(environmentId, thread.id) &&
+      // The main window has only a placeholder for a popped-out thread.
+      (!isActiveThread(environmentId, thread.id) || isThreadPoppedOut(threadRef)) &&
       (state.awaitsAnswer || onScreen)
     ) {
       showToast(environmentId, standing, state, title);
@@ -306,6 +316,7 @@ export function startThreadNotifications(
       trackNotification(environmentId, thread, notification);
       notification.addEventListener("click", () => {
         notification.close();
+        if (revealThreadPopout(threadRef)) return;
         window.focus();
         void window.desktopBridge?.revealWindow().catch(() => undefined);
         void router.navigate({
