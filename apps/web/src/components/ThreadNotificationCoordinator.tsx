@@ -44,6 +44,14 @@ import {
 } from "./ThreadNotificationCoordinator.logic";
 import { isThreadPoppedOut, isThreadPopoutFocused, revealThreadPopout } from "../threadPopoutStore";
 import { toastManager } from "./ui/toast";
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  buildSidebarProjectSnapshots,
+  resolveSidebarProjectScope,
+} from "../sidebarProjectGrouping";
+import { useUiStateStore } from "../uiStateStore";
+import { environmentProjects } from "../state/projects";
+import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 
 /**
  * Fork: stable id for the toast that waits on one thread's answer, so a follow-up
@@ -96,6 +104,9 @@ export function startThreadNotifications(
   >();
   const watched = new Map<EnvironmentId, WatchedEnvironment>();
   let notificationSequence = 0;
+  let scopedProjectKeys: ReadonlySet<string> | null = null;
+  const inProjectScope = (environmentId: EnvironmentId, thread: EnvironmentThreadShell) =>
+    scopedProjectKeys === null || scopedProjectKeys.has(`${environmentId}:${thread.projectId}`);
 
   const visitedAtMs = (thread: EnvironmentThreadShell) =>
     thread.lastVisitedAt ? Date.parse(thread.lastVisitedAt) : Number.NEGATIVE_INFINITY;
@@ -155,7 +166,15 @@ export function startThreadNotifications(
     const live = registry.get(environmentThreadShells.anyEnvironmentHidingAtom)
       ? new Set(registry.get(environmentThreadShells.threadRefsAtom).map(threadKey))
       : null;
-    const shouldClose = (key: string) => hidden.has(key) || (live !== null && !live.has(key));
+    const shouldClose = (key: string) => {
+      const ref = parseThreadKey(key);
+      const state = watched.get(ref.environmentId)?.previous.get(ref.threadId);
+      return (
+        hidden.has(key) ||
+        (live !== null && !live.has(key)) ||
+        (scopedProjectKeys !== null && (!state || !inProjectScope(ref.environmentId, state.thread)))
+      );
+    };
     closeToasts(shouldClose);
     const count = pending.size;
     for (const [tag, entry] of pending) {
@@ -241,6 +260,7 @@ export function startThreadNotifications(
     if (isThreadPopoutFocused(threadRef)) return;
     if (isActiveThread(environmentId, state.thread.id) && !isThreadPoppedOut(threadRef)) return;
     if (isHiddenThread(environmentId, state.thread.id)) return;
+    if (!inProjectScope(environmentId, state.thread)) return;
     showToast(
       environmentId,
       standing,
@@ -256,7 +276,7 @@ export function startThreadNotifications(
     kind: ThreadNotificationKind,
   ) => {
     const { thread, status } = state;
-    if (isHiddenThread(environmentId, thread.id)) return;
+    if (!inProjectScope(environmentId, thread) || isHiddenThread(environmentId, thread.id)) return;
     // Fork: a crew session finishing a turn is idle, not done, so it stays quiet.
     if (isSilencedCrewAlert(thread, kind)) return;
     const { notificationMode: mode, inAppNotificationsEnabled } = getClientSettings();
@@ -419,7 +439,8 @@ export function startThreadNotifications(
     for (const [prior, state] of changed) {
       entry.gate.observe(state.thread.id, prior, state, {
         archived: state.thread.archivedAt !== null,
-        quiet: state.raw.latestRunStopRequested === true,
+        quiet:
+          state.raw.latestRunStopRequested === true || !inProjectScope(environmentId, state.thread),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
       if (!prior && state.awaitsAnswer) restoreStandingToast(environmentId, entry.standing, state); // Fork
@@ -544,7 +565,46 @@ export function startThreadNotifications(
     };
   };
 
+  // Fork: a question still waiting gets its standing toast back when the tab's
+  // project filter widens to include it again; narrowing closed it.
+  const restoreWidenedStandingToasts = (priorScope: ReadonlySet<string> | null) => {
+    if (priorScope === null) return;
+    for (const [environmentId, entry] of watched) {
+      for (const state of entry.previous.values()) {
+        if (!state.awaitsAnswer) continue;
+        if (priorScope.has(`${environmentId}:${state.thread.projectId}`)) continue;
+        restoreStandingToast(environmentId, entry.standing, state);
+      }
+    }
+  };
+  const syncProjectScope = () => {
+    const priorScope = scopedProjectKeys; // Fork
+    const settings = selectProjectGroupingSettings(getClientSettings());
+    const groups = buildSidebarProjectSnapshots({
+      projects: registry.get(environmentProjects.projectsAtom),
+      settings,
+      groupScratchProjects: true,
+      primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
+      resolveEnvironmentLabel: () => null,
+    });
+    const scope = resolveSidebarProjectScope({
+      groups,
+      keys: useUiStateStore.getState().sidebarProjectScopeKeys,
+      settings,
+    });
+    scopedProjectKeys = scope.scopedProjectKeys;
+    closeHiddenPending();
+    restoreWidenedStandingToasts(priorScope); // Fork
+  };
+  const unsubscribeProjectScope = useUiStateStore.subscribe((state, previous) => {
+    if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) syncProjectScope();
+  });
+  const unsubscribeProjects = [
+    registry.subscribe(environmentProjects.projectsAtom, syncProjectScope),
+    registry.subscribe(primaryEnvironmentIdAtom, syncProjectScope),
+  ];
   const onSettings = () => {
+    syncProjectScope();
     applyMode();
     syncEnvironments();
   };
@@ -566,6 +626,8 @@ export function startThreadNotifications(
 
   return () => {
     unsubscribeSettings();
+    unsubscribeProjectScope();
+    for (const unsubscribe of unsubscribeProjects) unsubscribe();
     unsubscribeEnvironmentIds();
     for (const unsubscribe of unsubscribeHidden) unsubscribe();
     unsubscribeRoute();

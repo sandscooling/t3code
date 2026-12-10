@@ -115,8 +115,22 @@ vi.mock(import("../hooks/useSettings"), async (original) => ({
   getClientSettings: (() => ({
     notificationMode: state.mode,
     inAppNotificationsEnabled: state.inApp,
+    sidebarProjectGroupingMode: "repository",
+    sidebarProjectGroupingOverrides: {},
   })) as never,
 }));
+vi.mock(import("../state/projects"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    environmentProjects: {
+      ...actual.environmentProjects,
+      get projectsAtom() {
+        return projectsAtom as never;
+      },
+    },
+  };
+});
 vi.mock(import("../state/shell"), async (original) => {
   const actual = await original();
   return {
@@ -164,10 +178,24 @@ vi.mock("./ui/toast", () => ({
 
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
 import { type ThreadPopout, useThreadPopoutStore } from "../threadPopoutStore";
+import { useUiStateStore } from "../uiStateStore";
 
 const shellAtom = Atom.family((_id: string) => Atom.make<unknown>(null));
 const environmentIdsAtom = Atom.make<ReadonlyArray<string>>(["env-1"]);
 const hiddenKeysAtom = Atom.make<ReadonlySet<string>>(new Set<string>());
+const projectsAtom = Atom.make(
+  ["project-1", "other"].map((id) => ({
+    id,
+    environmentId: "env-1",
+    title: id,
+    workspaceRoot: `/repo/${id}`,
+    repositoryIdentity: null,
+    defaultModelSelection: null,
+    createdAt: "2026-09-13T07:00:00.000Z",
+    updatedAt: "2026-09-13T07:00:00.000Z",
+    scripts: [],
+  })),
+);
 const shellValue = () => ({
   status: state.live ? "live" : "disconnected",
   snapshot: Option.some({ threads: state.gone ? [] : [threadShell()] }),
@@ -199,6 +227,8 @@ function setup() {
   });
   lastThreadShell = undefined;
   const stack = new AsyncDisposableStack();
+  useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
+  stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: [] }));
   stack.use(
     vi
       .spyOn(document, "visibilityState", "get")
@@ -456,6 +486,24 @@ describe("thread notifications", () => {
     state.input = true;
     await app.render();
     expect(state.add).not.toHaveBeenCalled();
+  });
+
+  // Fork: a standing toast follows the tab's project filter both ways.
+  it("shows a standing toast only while the project filter includes its thread", async () => {
+    await using app = setup();
+    useUiStateStore.setState({ sidebarProjectScopeKeys: ["env-1:/repo/other"] });
+    state.input = true;
+    await app.render();
+    expect(state.add).not.toHaveBeenCalled();
+
+    useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
+    expect(state.add).toHaveBeenCalledTimes(1);
+    expect(state.add).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "thread-attention:env-1:thread-1", timeout: 0 }),
+    );
+
+    useUiStateStore.setState({ sidebarProjectScopeKeys: ["env-1:/repo/other"] });
+    expect(state.close).toHaveBeenCalledWith("toast-1");
   });
 
   it("lets a failure toast fall away on its own", async () => {
