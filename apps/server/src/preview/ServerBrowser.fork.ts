@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - Bounds Playwright promises, which run outside the Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- Bounds Playwright promises, which run outside the Effect runtime.
 /**
  * Fork: keeps a desktop-rendered tab drawing while the server drives it. A tab parked offscreen
  * draws no frames, so screenshots, animations and input stall; a lease gives it a 1 px, nearly
@@ -12,7 +12,7 @@ import { constVoid } from "effect/Function";
 import type { DesktopTabKey } from "./DesktopBrowserChannel.ts";
 
 /** Named `TimeoutError` so `toOperationError` reports it as a timeout. */
-// @effect-diagnostics-next-line extendsNativeError:off - a Playwright-style rejection that toOperationError reads by name.
+// oxlint-disable-next-line effecttsgo/extends-native-error -- a Playwright-style rejection that toOperationError reads by name.
 class DeadlineError extends Error {
   override readonly name = "TimeoutError";
 }

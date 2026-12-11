@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - Bounds Electron frame calls, which run outside the Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- Bounds Electron frame calls, which run outside the Effect runtime.
 /**
  * Fork: an agent's keys reach a desktop tab's page and nothing else. DevTools key and text commands
  * go to the focused widget of the outermost WebContents, so a `<webview>` guest's keys would land in
@@ -50,7 +50,7 @@ const NAMED_KEYS = new Set([
   "PrintScreen",
 ]);
 
-// @effect-diagnostics-next-line extendsNativeError:off - thrown back to Electron's debugger relay, outside Effect.
+// oxlint-disable-next-line effecttsgo/extends-native-error -- thrown back to Electron's debugger relay, outside Effect.
 export class GuestKeyError extends Error {
   override readonly name = "GuestKeyError";
 }

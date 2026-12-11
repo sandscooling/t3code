@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - Bounds Electron renderer calls, which run outside the Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- Bounds Electron renderer calls, which run outside the Effect runtime.
 /**
  * Fork: the one door between the server and a desktop tab's debugger. Keys go to the guest's own
  * widget, or through upstream's routing to a focused cross-site frame; input keeps send order;
@@ -7,7 +7,7 @@
 import { findKeyTarget, targetFrame } from "./frameKeys.fork.ts";
 import { asAgentKeys, isGuestKeyMethod, sendGuestKeys } from "./guestKeys.fork.ts";
 
-// @effect-diagnostics-next-line extendsNativeError:off - thrown back to Electron's debugger relay, outside Effect.
+// oxlint-disable-next-line effecttsgo/extends-native-error -- thrown back to Electron's debugger relay, outside Effect.
 class GuestInputError extends Error {
   override readonly name = "GuestInputError";
 }

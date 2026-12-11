@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork suite written before the mock ban; porting it to Story is a separate change.
 // Fork-owned tests for ThreadNotificationCoordinator.
 import type { AnyRouter } from "@tanstack/react-router";
 import type { ClientSettings } from "@t3tools/contracts/settings";

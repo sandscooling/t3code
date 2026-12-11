@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- closes sockets on the raw Node HTTP server, which Effect's platform layer does not expose.
 /**
  * Fork: answers every MCP request with `Connection: close`. The listener closes idle keep-alive
  * sockets after about 95 s, but the Claude CLI's Bun fetch reuses pooled sockets with no idle limit,

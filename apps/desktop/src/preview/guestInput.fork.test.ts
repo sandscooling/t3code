@@ -1,4 +1,3 @@
-// @effect-diagnostics globalTimers:off - Drives the input order with timers.
 import { describe, expect, it, vi } from "@effect/vitest";
 
 import * as GuestInput from "./guestInput.fork.ts";

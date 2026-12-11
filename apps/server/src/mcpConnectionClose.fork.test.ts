@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- drives a real Node HTTP server and its sockets.
 import * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";
 import { expect, it } from "@effect/vitest";

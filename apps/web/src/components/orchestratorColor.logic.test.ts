@@ -6,6 +6,7 @@ import {
   parseOrchestratorColorMenuId,
   withOrchestratorColor,
 } from "./orchestratorColor.logic";
+import { buildSidebarThreadMenuItems } from "./threadActionMenu.logic";
 
 describe("orchestratorThreadIds", () => {
   it("ignores a top-level thread that spawned sessions but is not titled Orchestrator", () => {
@@ -64,6 +65,27 @@ describe("orchestrator color menu", () => {
         .map((item) => item.id);
     expect(checked("teal")).toEqual(["orchestrator-color:teal"]);
     expect(checked(null)).toEqual(["orchestrator-color:none"]);
+  });
+
+  it("sits in the sidebar row menu only for an orchestrator", () => {
+    const state = {
+      canOperate: true,
+      branch: null,
+      isPinned: false,
+      isSettled: false,
+      isSnoozed: false,
+      canSnoozeNow: true,
+      isRegeneratingTitle: false,
+      isRunning: false,
+      hasCompletedRun: false,
+      supports: { settlement: true, snooze: true, pinning: true, titleRegeneration: true },
+      snoozePresets: [],
+      confirmsDelete: false,
+    };
+    const ids = (orchestratorColor: { current: "teal" | null } | null) =>
+      buildSidebarThreadMenuItems({ ...state, orchestratorColor }).map((item) => item.id);
+    expect(ids({ current: "teal" })).toContain("orchestrator-color");
+    expect(ids(null)).not.toContain("orchestrator-color");
   });
 
   it("reads a color, None, or an id that is not its own", () => {

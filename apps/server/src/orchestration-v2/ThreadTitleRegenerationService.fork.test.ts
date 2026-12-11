@@ -1,8 +1,8 @@
 // Fork tests for ThreadTitleRegenerationService.test.ts.
 import { assert, describe, it, vi } from "@effect/vitest";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   CommandId,
+  EventId,
   MessageId,
   ProjectId,
   ProviderDriverKind,
@@ -11,14 +11,11 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectStore from "./ProjectStore.ts";
-import * as ServerSettings from "../serverSettings.ts";
-import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+import type * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
-import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import type { ProviderAdapterV2 } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
@@ -42,65 +39,55 @@ const adapter = {
 
 function makeHarness(options: { readonly generateThreadTitles?: boolean } = {}) {
   const database = SqlitePersistence.layerMemory;
-  const registry = ProviderAdapterRegistry.layerFromAdapters([adapter]);
-  const orchestrator = ProviderReplayHarness.layerWithRegistry(
-    { name: "thread-title-regeneration" },
-    registry,
-    { databaseLayer: database, runEffectWorker: false },
-  );
-  const serverSettings = ServerSettings.layerTest(
-    // Fork: the automatic-titles toggle.
-    options.generateThreadTitles === undefined
-      ? {}
-      : { generateThreadTitles: options.generateThreadTitles },
-  );
-  const threadManagement = ThreadManagement.layer.pipe(
-    Layer.provide(orchestrator),
-    Layer.provide(serverSettings),
-    Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(database))),
-  );
-  const outbox = EffectOutbox.layer.pipe(Layer.provide(database));
   const generateThreadTitle = vi.fn<
     TextGeneration.TextGeneration["Service"]["generateThreadTitle"]
   >(() => Effect.succeed({ title: "Generated title" }));
-  const projectedProjects = Layer.mock(ProjectStore.ProjectStoreV2)({
-    get: (requestedProjectId) =>
-      Effect.succeed(
-        requestedProjectId === projectId
-          ? Option.some({
-              projectId,
-              title: "Project",
-              hasCustomTitle: false,
-              workspaceRoot: "/repo",
-              defaultModelSelection: modelSelection,
-              defaultThreadEnvMode: null,
-              autoPull: false,
-              faviconPath: null,
-              projectIcon: null,
-              scripts: [],
-              trackedFolders: [],
-              pinnedAt: null,
-              archivedAt: null,
-              createdAt: "2026-06-20T00:00:00.000Z",
-              updatedAt: "2026-06-20T00:00:00.000Z",
-              deletedAt: null,
-            })
-          : Option.none(),
-      ),
-  });
-  const titleRegeneration = ThreadTitleRegeneration.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        threadManagement,
-        projectedProjects,
-        Layer.mock(TextGeneration.TextGeneration)({ generateThreadTitle }),
-        serverSettings,
-        NodeServices.layer,
-      ),
-    ),
+  const orchestrator = ProviderReplayHarness.layerWithRegistry(
+    { name: "thread-title-regeneration" },
+    ProviderAdapterRegistry.layerFromAdapters([adapter]),
+    {
+      databaseLayer: database,
+      runEffectWorker: false,
+      textGeneration: { generateThreadTitle },
+      // Fork: the automatic-titles toggle.
+      ...(options.generateThreadTitles === undefined
+        ? {}
+        : { settings: { generateThreadTitles: options.generateThreadTitles } }),
+    },
   );
+  const createdAt = "2026-06-20T00:00:00.000Z";
+  const project = Layer.effectDiscard(
+    Effect.flatMap(ProjectStore.ProjectStoreV2, (projects) =>
+      projects.apply({
+        sequence: 0,
+        eventId: EventId.make(`created:${projectId}`),
+        aggregateKind: "project",
+        aggregateId: projectId,
+        occurredAt: createdAt,
+        commandId: null,
+        causationEventId: null,
+        correlationId: null,
+        metadata: {},
+        type: "project.created",
+        payload: {
+          projectId,
+          title: "Project",
+          workspaceRoot: "/repo",
+          defaultModelSelection: modelSelection,
+          scripts: [],
+          createdAt,
+          updatedAt: createdAt,
+        },
+      }),
+    ).pipe(Effect.orDie),
+  ).pipe(Layer.provide(ProjectStore.layer.pipe(Layer.provide(database))));
   return {
-    layer: Layer.mergeAll(threadManagement, titleRegeneration, outbox, database),
+    layer: Layer.mergeAll(
+      orchestrator,
+      project,
+      EffectOutbox.layer.pipe(Layer.provide(database)),
+      database,
+    ),
     generateThreadTitle,
   };
 }
