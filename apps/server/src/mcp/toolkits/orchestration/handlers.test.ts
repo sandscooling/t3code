@@ -264,7 +264,7 @@ function makeHarness(
         external,
         threadManagement,
         receipts,
-        IdAllocator.layer,
+        IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
         ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest), Layer.provide(database)),
         NodeServices.layer,
         Layer.mock(CheckpointStore.CheckpointStore)({
@@ -2662,7 +2662,7 @@ const turnStartWithMissingWorktree = (
                 return { committed: true, storedEvents: [] } as never;
               }),
           }),
-          IdAllocator.layer,
+          IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
           layerNoTaskFolders,
           // A recreated checkout exists, so the start that follows its setup carries on.
           Layer.succeed(FileSystem.FileSystem, {
