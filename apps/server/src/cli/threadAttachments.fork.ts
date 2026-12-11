@@ -39,6 +39,7 @@ const EXTENSION_BY_MIME_TYPE: Record<ImageMimeType, string> = {
 
 export class ThreadImageError extends Schema.TaggedError<ThreadImageError>()("ThreadImageError", {
   detail: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
 }) {
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
@@ -76,7 +77,9 @@ const readStdinImage = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;
   const chunks = yield* stdio.stdin.pipe(
     Stream.runCollect,
-    Effect.mapError(() => new ThreadImageError({ detail: "Could not read the image from stdin." })),
+    Effect.mapError(
+      (cause) => new ThreadImageError({ detail: "Could not read the image from stdin.", cause }),
+    ),
   );
   const bytes = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
   let offset = 0;
