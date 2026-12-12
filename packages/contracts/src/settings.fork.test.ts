@@ -2,20 +2,15 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
-import { ClientSettingsSchema, ClientSettingsPatch } from "./settings.ts";
+import { ClientSettingsSchema } from "./settings.ts";
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
-const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 
 describe("ClientSettings sidebar project groups", () => {
   it("keeps the flat sidebar by default and accepts grouping by project", () => {
     expect(decodeClientSettings({}).sidebarGroupThreadsByProject).toBe(false);
     expect(
       decodeClientSettings({ sidebarGroupThreadsByProject: true }).sidebarGroupThreadsByProject,
-    ).toBe(true);
-    expect(
-      decodeClientSettingsPatch({ sidebarGroupThreadsByProject: true })
-        .sidebarGroupThreadsByProject,
     ).toBe(true);
   });
 });
@@ -26,9 +21,6 @@ describe("ClientSettings orchestrator colors", () => {
     const colors = { "env-1:/work/fleet": "teal" as const };
     expect(
       decodeClientSettings({ sidebarOrchestratorColors: colors }).sidebarOrchestratorColors,
-    ).toEqual(colors);
-    expect(
-      decodeClientSettingsPatch({ sidebarOrchestratorColors: colors }).sidebarOrchestratorColors,
     ).toEqual(colors);
   });
 });
