@@ -1313,7 +1313,7 @@ export const layer: Layer.Layer<
           run,
           providerThread,
           settleRunBeforeStart: (settle) =>
-            settleRunBeforeStart({
+            writeBeforeStart({
               ...settle,
               run,
               rootNode,

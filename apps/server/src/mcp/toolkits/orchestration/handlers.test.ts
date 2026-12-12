@@ -45,6 +45,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { McpSchema, McpServer } from "effect/ai";
 
 import * as CheckpointStore from "../../../checkpointing/CheckpointStore.ts";
+import * as BackgroundCompactionService from "../../../orchestration-v2/BackgroundCompactionService.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as GitWorkflow from "../../../git/GitWorkflowService.ts";
 import { CodexProviderCapabilitiesV2 } from "../../../orchestration-v2/Adapters/CodexAdapterV2.ts";
@@ -2654,6 +2655,7 @@ const turnStartWithMissingWorktree = (
     const layer = Layer.fresh(ProviderTurnStart.layer).pipe(
       Layer.provide(
         Layer.mergeAll(
+          BackgroundCompactionService.layer,
           Layer.mock(ContextHandoffService.ContextHandoffServiceV2)({}),
           Layer.mock(EventSink.EventSinkV2)({
             writeIfRunCurrent: (input) =>
