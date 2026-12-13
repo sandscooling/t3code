@@ -111,6 +111,7 @@ import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
   shouldRecedeThreadListRow,
+  type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import {
   animateSidebarLayoutChanges,
@@ -687,10 +688,86 @@ const TOP_STATUS_ICONS = {
 } as const;
 
 // Fork: null for the crew session "Idle" status, which has no icon.
-function TopStatusIcon(props: { icon: keyof typeof TOP_STATUS_ICONS | null; className: string }) {
+export function TopStatusIcon(props: {
+  icon: keyof typeof TOP_STATUS_ICONS | null;
+  className: string;
+}) {
   if (props.icon === null) return null;
   const Icon = TOP_STATUS_ICONS[props.icon];
   return <Icon aria-hidden className={cn("shrink-0", props.className)} />;
+}
+
+/** A thread's status as rows show it: label, icon and color. Null when there is nothing to show. */
+export function resolveThreadStatusPresentation(
+  gt: ReturnType<typeof useGT>,
+  input: {
+    readonly status: ThreadListStatus;
+    /** The thread works on an active goal. */
+    readonly goal: boolean;
+    readonly woke: boolean;
+    readonly unread: boolean;
+  },
+) {
+  return input.status === "preparing" || input.status === "working"
+    ? {
+        label:
+          input.status === "preparing"
+            ? gt`Setting up`
+            : input.goal
+              ? gt({ context: "thread status: working on a goal" })`Goal`
+              : gt({ context: "thread status" })`Working`,
+        icon: "working" as const,
+        className: "text-info-foreground",
+      }
+    : input.status === "waiting"
+      ? {
+          label: gt({ context: "thread status" })`Waiting`,
+          icon: "waiting" as const,
+          className: "text-muted-foreground",
+        }
+      : input.status === "approval"
+        ? {
+            label: gt({ context: "thread status: needs approval" })`Approval`,
+            icon: "approval" as const,
+            className: "text-warning-foreground",
+          }
+        : input.status === "input"
+          ? {
+              label: gt({ context: "thread status: needs user input" })`Input`,
+              icon: "input" as const,
+              className: "text-indigo-600 dark:text-indigo-300",
+            }
+          : input.status === "request"
+            ? {
+                label: gt({ context: "thread status: guest request" })`Request`,
+                icon: "request" as const,
+                className: "text-guest-foreground",
+              }
+            : input.status === "limited"
+              ? {
+                  label: gt({ context: "thread status: usage limited" })`Limited`,
+                  icon: "failed" as const,
+                  className: "text-warning-foreground",
+                }
+              : input.status === "failed"
+                ? {
+                    label: gt({ context: "thread status" })`Failed`,
+                    icon: "failed" as const,
+                    className: "text-error-foreground",
+                  }
+                : input.woke
+                  ? {
+                      label: gt({ context: "thread status: woke from snooze" })`Woke`,
+                      icon: "woke" as const,
+                      className: "text-warning-foreground",
+                    }
+                  : input.unread
+                    ? {
+                        label: gt({ context: "thread status" })`Done`,
+                        icon: "done" as const,
+                        className: "text-success-foreground",
+                      }
+                    : null;
 }
 
 type SidebarThreadRowProps = {
@@ -958,73 +1035,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     isSelected,
   });
   const runStatus =
-    status === "preparing" || status === "working"
+    resolveThreadStatusPresentation(gt, {
+      status,
+      goal: thread.goal?.status === "active",
+      woke: isWoke,
+      unread: isUnread,
+    }) ??
+    // Fork: an unsettled crew session between turns is idle, not done.
+    (isIdleCrewSession(thread, status)
       ? {
-          label:
-            status === "preparing"
-              ? gt`Setting up`
-              : thread.goal?.status === "active"
-                ? gt({ context: "thread status: working on a goal" })`Goal`
-                : gt({ context: "thread status" })`Working`,
-          icon: "working" as const,
-          className: "text-info-foreground",
+          label: gt({ context: "thread status" })`Idle`,
+          icon: null,
+          className: "text-muted-foreground",
         }
-      : status === "waiting"
-        ? {
-            label: gt({ context: "thread status" })`Waiting`,
-            icon: "waiting" as const,
-            className: "text-muted-foreground",
-          }
-        : status === "approval"
-          ? {
-              label: gt({ context: "thread status: needs approval" })`Approval`,
-              icon: "approval" as const,
-              className: "text-warning-foreground",
-            }
-          : status === "input"
-            ? {
-                label: gt({ context: "thread status: needs user input" })`Input`,
-                icon: "input" as const,
-                className: "text-indigo-600 dark:text-indigo-300",
-              }
-            : status === "request"
-              ? {
-                  label: gt({ context: "thread status: guest request" })`Request`,
-                  icon: "request" as const,
-                  className: "text-guest-foreground",
-                }
-              : status === "limited"
-                ? {
-                    label: gt({ context: "thread status: usage limited" })`Limited`,
-                    icon: "failed" as const,
-                    className: "text-warning-foreground",
-                  }
-                : status === "failed"
-                  ? {
-                      label: gt({ context: "thread status" })`Failed`,
-                      icon: "failed" as const,
-                      className: "text-error-foreground",
-                    }
-                  : isWoke
-                    ? {
-                        label: gt({ context: "thread status: woke from snooze" })`Woke`,
-                        icon: "woke" as const,
-                        className: "text-warning-foreground",
-                      }
-                    : // Fork: an unsettled crew session between turns is idle, not done.
-                      isIdleCrewSession(thread, status)
-                      ? {
-                          label: gt({ context: "thread status" })`Idle`,
-                          icon: null,
-                          className: "text-muted-foreground",
-                        }
-                      : isUnread
-                        ? {
-                            label: gt({ context: "thread status" })`Done`,
-                            icon: "done" as const,
-                            className: "text-success-foreground",
-                          }
-                        : null;
+      : null);
   const topStatus =
     status === "connecting" || status === "reconnecting" || status === "offline"
       ? {
