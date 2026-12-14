@@ -34,7 +34,7 @@ import * as EventSink from "./EventSink.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as SessionIdleHandoff from "./SessionIdleHandoff.fork.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 
 // Fork: the idle handoff sweep on a real v2 orchestrator with an in-memory
 // database. The effect worker is off, so a reminder's run stays preparing,

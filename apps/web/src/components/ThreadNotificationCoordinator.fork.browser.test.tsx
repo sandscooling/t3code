@@ -30,7 +30,12 @@ const state = vi.hoisted(() => ({
   gone: false,
   // Reuse the last thread object, as the shell reducer does for an unchanged thread.
   unchanged: false,
-  background: [] as Array<{ taskId: string; kind: "command" | "monitor"; awaited?: true }>,
+  background: [] as Array<{
+    taskId: string;
+    kind: "command" | "monitor";
+    awaited?: true;
+    needsUserAction?: true;
+  }>,
   add: vi.fn(
     (_toast: {
       id?: string;
@@ -286,6 +291,25 @@ describe("thread notifications", () => {
       expect(state.close).toHaveBeenCalledWith("thread-attention:env-1:thread-1");
     },
   );
+
+  // Fork: upstream reads a wait only the user can finish as "Needs you"; it stands like a question.
+  it("keeps the toast up while the agent waits on something only the user can do", async () => {
+    await using app = setup();
+    await app.render();
+    state.background = [{ taskId: "sign-in", kind: "command", needsUserAction: true }];
+    await app.render();
+    expect(state.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "thread-attention:env-1:thread-1",
+        timeout: 0,
+        title: "Input needed",
+      }),
+    );
+
+    state.background = [];
+    await app.render();
+    expect(state.close).toHaveBeenCalledWith("thread-attention:env-1:thread-1");
+  });
 
   // Fork: a question that turns into a failure or a limit no longer wants an answer.
   it.each(["sessionError", "limited"] as const)(

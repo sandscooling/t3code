@@ -49,16 +49,16 @@ import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import { ClaudeOrchestratorReplayHarness } from "./ClaudeAdapterV2.testkit.ts";
-import { provideDeterministicTestRuntime } from "../testkit/DeterministicRuntime.ts";
-import { runOrchestratorV2Scenario } from "../testkit/OrchestratorScenario.ts";
-import * as ProviderReplayHarness from "../testkit/ProviderReplayHarness.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
+import { runOrchestratorV2Scenario } from "../../../testkit/OrchestratorScenario.ts";
+import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import {
   assertBaseProjection,
   assertSemanticProjectionIntegrity,
   CLAUDE_MODEL_SELECTION,
   materializeFixtureInput,
   projectionFor,
-} from "../testkit/fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 
 // Fixtures and wake harness copied (trimmed) from ClaudeAdapterV2.test.ts.
 const layerAdapterTest = Layer.mergeAll(IdAllocator.layer, McpProviderSessions.layer).pipe(

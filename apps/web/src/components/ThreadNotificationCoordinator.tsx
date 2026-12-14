@@ -389,6 +389,7 @@ export function startThreadNotifications(
       if (status === "ready" && thread.latestRun?.status === "failed") status = "failed";
       const needsAttention =
         status === "input" ||
+        status === "action" ||
         status === "request" ||
         status === "approval" ||
         status === "failed" ||
@@ -415,8 +416,10 @@ export function startThreadNotifications(
         settled,
         completedAt: settled ? completedAt : null,
         backgroundWake: rawThread.latestRunBackgroundWake === true,
-        // Fork: only questions and approvals want an answer, so only they stand.
-        awaitsAnswer: thread.archivedAt === null && (status === "input" || status === "approval"),
+        // Fork: only questions, approvals and user actions want an answer, so only they stand.
+        awaitsAnswer:
+          thread.archivedAt === null &&
+          (status === "input" || status === "action" || status === "approval"),
         holdsCompletion:
           status === "waiting" &&
           thread.pendingBackgroundTasks.some(
