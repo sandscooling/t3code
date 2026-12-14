@@ -48,7 +48,7 @@ import * as CheckpointStore from "../../../checkpointing/CheckpointStore.ts";
 import * as BackgroundCompactionService from "../../../orchestration-v2/BackgroundCompactionService.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as GitWorkflow from "../../../git/GitWorkflowService.ts";
-import { CodexProviderCapabilitiesV2 } from "../../../orchestration-v2/Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "../../../orchestration-v2/Adapters/CodexAdapter.ts";
 import * as CommandReceiptStore from "../../../orchestration-v2/CommandReceiptStore.ts";
 import * as ContextHandoffService from "../../../orchestration-v2/ContextHandoffService.ts";
 import * as EventSink from "../../../orchestration-v2/EventSink.ts";
@@ -56,7 +56,7 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../../../orchestration-v2/ProjectionStore.ts";
 import { queuedRunsInDeliveryOrder } from "../../../orchestration-v2/QueuedRunOrder.ts";
-import type { ProviderAdapterV2 } from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderAdapter } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ProviderSessionManager from "../../../orchestration-v2/ProviderSessionManager.ts";
 import * as ProviderTurnStart from "../../../orchestration-v2/ProviderTurnStartService.ts";
@@ -122,10 +122,10 @@ const adapter = (instanceId: ProviderInstanceId) =>
   ({
     instanceId,
     driver: ProviderDriverKind.make(instanceId),
-    getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+    getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
     planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
     openSession: () => Effect.die("provider processes never start in these tests"),
-  }) as ProviderAdapterV2["Service"];
+  }) as ProviderAdapter["Service"];
 
 const effortOption = {
   id: "effort",

@@ -62,7 +62,8 @@ import { HostResources } from "../resourceTelemetry/HostResources.ts";
 import { ThreadImportService } from "../orchestration-v2/ThreadImportService.ts";
 import { WorkspaceFolders } from "../workspace/WorkspaceFolders.ts";
 import { McpSignIn } from "../mcpApps/McpSignIn.ts";
-import * as HandoffTestkit from "../peer/handoff/ThreadHandoff.testkit.ts";
+import * as HandoffImport from "../peer/handoff/HandoffImport.ts";
+import * as ThreadHandoff from "../peer/handoff/ThreadHandoff.ts";
 
 const layerStubServices = Layer.mergeAll(
   Layer.mock(Orchestrator.OrchestratorV2)({}),
@@ -112,7 +113,8 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(WorkspaceFolders)({}),
   Layer.mock(McpSignIn)({}),
   ThreadViewers.layer,
-  HandoffTestkit.layerUnused,
+  Layer.mock(ThreadHandoff.ThreadHandoff)({}),
+  Layer.mock(HandoffImport.HandoffImport)({}),
   McpProviderSessions.layer,
 );
 

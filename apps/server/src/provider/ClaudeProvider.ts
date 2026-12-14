@@ -58,7 +58,7 @@ import {
   discoverClaudeSkills,
   readClaudeSettingsEnv,
 } from "./Drivers/ClaudeSkills.ts";
-import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterV2.ts";
+import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapter.ts";
 // Fork: Claude's /output-style trait.
 import { parseClaudeOutputStyles, withClaudeOutputStyleDescriptor } from "./claudeOutputStyle.ts";
 import type { ProviderWorkspaceSnapshot } from "@t3tools/provider-core/server/driver";

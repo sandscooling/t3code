@@ -18,7 +18,7 @@ import {
   type OrchestrationV2PendingBackgroundTask,
   type OrchestrationV2ServerCommand,
 } from "@t3tools/contracts";
-import type { ProviderAdapterV2 } from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderAdapter } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -28,7 +28,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapter.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
@@ -52,10 +52,10 @@ const at = (minutes: number) => DateTime.makeUnsafe(start + minutes * MINUTE);
 const adapter = {
   instanceId: claude,
   driver: ProviderDriverKind.make(claude),
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: () => Effect.die("provider processes never start in these tests"),
-} as ProviderAdapterV2["Service"];
+} as ProviderAdapter["Service"];
 
 const database = SqlitePersistence.layerMemory;
 const base = Layer.mergeAll(
