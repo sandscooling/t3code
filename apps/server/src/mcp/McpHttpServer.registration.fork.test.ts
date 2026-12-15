@@ -58,6 +58,7 @@ import { FeedbackStore } from "../feedback/FeedbackStore.ts";
 import { AnalyticsService } from "../telemetry/AnalyticsService.ts";
 import { MilestoneHub } from "../milestones/MilestoneHub.ts";
 import { Workflows } from "../workflows/Workflows.ts";
+import { HomeWidgetService } from "../homeWidgets.ts";
 import { HostResources } from "../resourceTelemetry/HostResources.ts";
 import { ThreadImportService } from "../orchestration-v2/ThreadImportService.ts";
 import { WorkspaceFolders } from "../workspace/WorkspaceFolders.ts";
@@ -104,6 +105,7 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(AnalyticsService)({}),
   Layer.mock(MilestoneHub)({}),
   Layer.mock(Workflows)({}),
+  Layer.mock(HomeWidgetService)({}),
   // Fork: the session_* tools' service reads held queues and keeps idle
   // handoff settings.
   Layer.succeed(SqlClient.SqlClient, {} as never),
