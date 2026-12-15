@@ -1,5 +1,5 @@
-import { msg } from "gt-react";
-import { m } from "../i18n/messages";
+import { getMessages, msg, mSource } from "gt-react";
+import type { MessageResolver } from "../i18n/messages";
 import {
   type EnvironmentThreadShell,
   type PendingSubagentRequest,
@@ -205,6 +205,7 @@ export function startThreadNotifications(
     standing: Set<ThreadId>,
     { thread, status, awaitsAnswer }: NotificationState,
     title: string,
+    m: MessageResolver,
   ) => {
     if (awaitsAnswer) standing.add(thread.id);
     const threadRef = { environmentId, threadId: thread.id };
@@ -261,12 +262,20 @@ export function startThreadNotifications(
     if (isActiveThread(environmentId, state.thread.id) && !isThreadPoppedOut(threadRef)) return;
     if (isHiddenThread(environmentId, state.thread.id)) return;
     if (!inProjectScope(environmentId, state.thread)) return;
-    showToast(
-      environmentId,
-      standing,
-      state,
-      state.status === "approval" ? m(msg("Approval needed")) : m(msg("Input needed")),
-    );
+    void getMessages().then((m) => {
+      // The answer may land, or the environment be dropped, while the catalog loads.
+      const entry = watched.get(environmentId);
+      if (entry?.standing !== standing) return;
+      const current = entry.previous.get(state.thread.id);
+      if (!current?.awaitsAnswer) return;
+      showToast(
+        environmentId,
+        standing,
+        current,
+        current.status === "approval" ? m(msg("Approval needed")) : m(msg("Input needed")),
+        m,
+      );
+    });
   };
 
   const present = (
@@ -274,6 +283,7 @@ export function startThreadNotifications(
     standing: Set<ThreadId>,
     state: NotificationState,
     kind: ThreadNotificationKind,
+    m: MessageResolver,
   ) => {
     const { thread, status } = state;
     if (!inProjectScope(environmentId, thread) || isHiddenThread(environmentId, thread.id)) return;
@@ -311,7 +321,7 @@ export function startThreadNotifications(
       (!isActiveThread(environmentId, thread.id) || isThreadPoppedOut(threadRef)) &&
       (state.awaitsAnswer || onScreen)
     ) {
-      showToast(environmentId, standing, state, title);
+      showToast(environmentId, standing, state, title, m);
       if (onScreen) return;
     }
     if (
@@ -468,7 +478,14 @@ export function startThreadNotifications(
       unsubscribe: () => {},
       gate: createThreadNotificationGate<ThreadId>((threadId, kind) => {
         const state = entry.previous.get(threadId);
-        if (state) present(environmentId, entry.standing, state, kind);
+        if (!state) return;
+        void getMessages().then((m) => {
+          if (watched.get(environmentId) !== entry) return;
+          const current = entry.previous.get(threadId);
+          if (current && visitedAtMs(current.thread) <= visitedAtMs(state.thread)) {
+            present(environmentId, entry.standing, state, kind, m); // Fork: standing
+          }
+        });
       }),
     };
     let threads: ReadonlyArray<OrchestrationV2ThreadShell> | null = null;
@@ -585,13 +602,16 @@ export function startThreadNotifications(
   const syncProjectScope = () => {
     const priorScope = scopedProjectKeys; // Fork
     const settings = selectProjectGroupingSettings(getClientSettings());
-    const groups = buildSidebarProjectSnapshots({
-      projects: registry.get(environmentProjects.projectsAtom),
-      settings,
-      groupScratchProjects: true,
-      primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
-      resolveEnvironmentLabel: () => null,
-    });
+    const groups = buildSidebarProjectSnapshots(
+      {
+        projects: registry.get(environmentProjects.projectsAtom),
+        settings,
+        groupScratchProjects: true,
+        primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
+        resolveEnvironmentLabel: () => null,
+      },
+      mSource,
+    );
     const scope = resolveSidebarProjectScope({
       groups,
       keys: useUiStateStore.getState().sidebarProjectScopeKeys,

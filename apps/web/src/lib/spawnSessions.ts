@@ -9,7 +9,7 @@ import {
 import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useAtomValue } from "@effect/atom-react";
-import { msg, part, plural } from "gt-react";
+import { msg, part, plural, useMessages } from "gt-react";
 
 import {
   NEW_THREAD_PROJECTS_GROUP,
@@ -17,7 +17,6 @@ import {
 } from "../components/sessionFleet.logic";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { useStableCallback } from "../hooks/useStableCallback";
-import { m } from "../i18n/messages";
 import { primaryServerSettingsAtom } from "../state/server";
 import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
@@ -144,6 +143,7 @@ export function useSessionFleet(input: {
   readonly fallbackModelSelection: ModelSelection | null;
 }) {
   const { fallbackModelSelection } = input;
+  const m = useMessages();
   const startThreadTurn = useAtomCommand(threadEnvironment.startTurn, {
     reportFailure: false,
   });

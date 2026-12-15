@@ -1,8 +1,8 @@
 import type { ContextMenuItem } from "@t3tools/contracts";
 import type { SidebarOrchestratorColor } from "@t3tools/contracts/settings";
-import { msg, type Msg } from "gt-react";
+import { msg, mSource, type Msg } from "gt-react";
 
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 
 /**
  * Fork: orchestrator card swatches, spelled out so Tailwind generates them (500 light, 400 dark).
@@ -69,7 +69,7 @@ export type OrchestratorColorMenuId =
 /** The "Orchestrator color" submenu, with the project's current tint checked. */
 export function buildOrchestratorColorMenuItem(
   current: SidebarOrchestratorColor | null,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ContextMenuItem<OrchestratorColorMenuId> {
   return {
     id: "orchestrator-color",

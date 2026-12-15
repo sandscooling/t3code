@@ -5,10 +5,9 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
 import { useLocalStorage } from "../hooks/useLocalStorage";
-import { m } from "../i18n/messages";
 import { readLocalApi } from "../localApi";
 import type { SidebarProjectSnapshot } from "../sidebarProjectGrouping";
 import { useUiStateStore } from "../uiStateStore";
@@ -72,6 +71,7 @@ export function useSidebarThreadGroups(input: {
     snoozedShelfExpanded,
   } = input;
   const { orchestratorIds, groupMenu } = input.orchestratorColors;
+  const m = useMessages();
   const projectOrder = useUiStateStore((store) => store.projectOrder);
   const setProjectOrder = useUiStateStore((store) => store.setProjectOrder);
 

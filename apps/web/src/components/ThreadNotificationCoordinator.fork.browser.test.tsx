@@ -5,6 +5,7 @@ import type { ClientSettings } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { Atom, AtomRegistry } from "effect/reactivity";
+import { getMessages } from "gt-react";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
@@ -254,14 +255,21 @@ function setup() {
     subscribe: () => () => {},
   } as unknown as AnyRouter;
   let started = false;
+  // Alerts wait on the message catalog; a later load resolves after the ones queued before it.
+  const settle = async () => {
+    await getMessages();
+  };
   return {
     // Publishes the current shell; the first call also starts the service.
     render: async () => {
       registry.set(shellAtom("env-1"), shellValue());
-      if (started) return;
-      started = true;
-      stack.defer(startThreadNotifications(registry, router));
+      if (!started) {
+        started = true;
+        stack.defer(startThreadNotifications(registry, router));
+      }
+      await settle();
     },
+    settle,
     hideThread: () => registry.set(hiddenKeysAtom, new Set(["env-1\u0000thread-1"])),
     [Symbol.asyncDispose]: () => stack.disposeAsync(),
   };
@@ -522,6 +530,7 @@ describe("thread notifications", () => {
     expect(state.add).not.toHaveBeenCalled();
 
     useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
+    await app.settle();
     expect(state.add).toHaveBeenCalledTimes(1);
     expect(state.add).toHaveBeenCalledWith(
       expect.objectContaining({ id: "thread-attention:env-1:thread-1", timeout: 0 }),
