@@ -55,6 +55,7 @@ import * as EventSink from "../../../orchestration-v2/EventSink.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../../../orchestration-v2/ProjectionStore.ts";
+import * as ProjectStore from "../../../orchestration-v2/ProjectStore.ts";
 import { queuedRunsInDeliveryOrder } from "../../../orchestration-v2/QueuedRunOrder.ts";
 import type { ProviderAdapter } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
@@ -2696,6 +2697,9 @@ const turnStartWithMissingWorktree = (
           }),
           Layer.mock(ProjectService.ProjectService)({
             getById: () => Effect.succeedSome(projects[0] as never),
+          }),
+          Layer.mock(ProjectStore.ProjectStoreV2)({
+            get: () => Effect.succeedSome(projects[0] as never),
           }),
           Layer.mock(ProjectionStore.ProjectionStoreV2)({
             // Start reads the thread first to take its worktree's startup lease.

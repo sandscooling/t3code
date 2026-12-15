@@ -1,5 +1,6 @@
 "use client";
 
+import { useAtomValue } from "@effect/atom-react";
 import {
   parseScopedThreadKey,
   scopedThreadKey,
@@ -11,8 +12,8 @@ import { useShallow } from "zustand/react/shallow";
 
 import { closeThreadPreviewSessions } from "~/components/preview/closeThreadPreviewSessions";
 import { useActivePreviewSessions } from "~/previewStateStore";
-import { useThreadShells } from "~/state/entities";
 import { previewEnvironment } from "~/state/preview";
+import { environmentThreadShells } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 
 import { useBrowserSurfaceStore } from "./browserSurfaceStore";
@@ -27,7 +28,7 @@ import { selectReapableThreadKeys } from "./settledPreviewReaper.logic";
  */
 export function SettledPreviewReaper() {
   const previewByThreadKey = useActivePreviewSessions();
-  const shells = useThreadShells();
+  const shells = useAtomValue(environmentThreadShells.threadShellsAtom);
   const closePreview = useAtomCommand(previewEnvironment.close);
 
   // Only visibility is read from the surface store. Subscribing to the whole
