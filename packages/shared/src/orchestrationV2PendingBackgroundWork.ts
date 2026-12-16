@@ -7,7 +7,7 @@ import type {
   ThreadId,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
-import { isOrchestrationV2WorkActive } from "@t3tools/contracts";
+import { isOrchestrationV2WorkActive, RunId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime"; // Fork: startedAt
 import * as Predicate from "effect/Predicate";
 
@@ -226,6 +226,7 @@ function pendingTaskFromTurnItem(
   const description = descriptionFromTurnItem(item);
   const named = {
     taskId,
+    ...(item.runId == null ? {} : { runId: RunId.make(item.runId) }),
     ...(description === undefined ? {} : { description }),
     ...(item.startedAt == null ? {} : { startedAt: DateTime.formatIso(item.startedAt) }), // Fork
     // Clients find the turn item by this key when the task id is not the item's.

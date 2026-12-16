@@ -46,6 +46,8 @@ import { McpSchema, McpServer } from "effect/ai";
 
 import * as CheckpointStore from "../../../checkpointing/CheckpointStore.ts";
 import * as BackgroundCompactionService from "../../../orchestration-v2/BackgroundCompactionService.ts";
+import * as DelegateLaunches from "../../../orchestration-v2/DelegateLaunches.ts"; // Fork
+import * as ProviderInstanceRegistry from "../../../provider/ProviderInstanceRegistry.ts"; // Fork
 import * as ServerConfig from "../../../config.ts";
 import * as GitWorkflow from "../../../git/GitWorkflowService.ts";
 import { CodexProviderCapabilities } from "../../../orchestration-v2/Adapters/CodexAdapterSupport.ts";
@@ -2657,6 +2659,7 @@ const turnStartWithMissingWorktree = (
       Layer.provide(
         Layer.mergeAll(
           BackgroundCompactionService.layer,
+          DelegateLaunches.layer.pipe(Layer.provide(ProviderInstanceRegistry.layerEmpty)),
           Layer.mock(ContextHandoffService.ContextHandoffServiceV2)({}),
           Layer.mock(EventSink.EventSinkV2)({
             writeIfRunCurrent: (input) =>
