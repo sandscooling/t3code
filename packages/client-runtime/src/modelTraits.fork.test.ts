@@ -53,7 +53,7 @@ describe("buildTraitsTriggerDisplay", () => {
     // not spend horizontal space the way a deliberate style does.
     expect(display([EFFORT, CONTEXT_WINDOW, outputStyleDescriptor("default")])).toEqual({
       label: "High · 1M",
-      speedLabel: null,
+      speedIcon: null,
       ultracode: false,
     });
   });
@@ -61,7 +61,7 @@ describe("buildTraitsTriggerDisplay", () => {
   it("shows the output style once it is set to something deliberate", () => {
     expect(display([EFFORT, CONTEXT_WINDOW, outputStyleDescriptor("Explanatory")])).toEqual({
       label: "High · 1M · Explanatory",
-      speedLabel: null,
+      speedIcon: null,
       ultracode: false,
     });
   });
@@ -77,7 +77,7 @@ describe("buildTraitsTriggerDisplay", () => {
       display([EFFORT, fastMode, CONTEXT_WINDOW, outputStyleDescriptor("Explanatory")]),
     ).toEqual({
       label: "High Fast · 1M · Explanatory",
-      speedLabel: "Fast",
+      speedIcon: "fast",
       ultracode: false,
     });
   });
@@ -96,7 +96,7 @@ describe("buildTraitsTriggerDisplay", () => {
     };
     expect(display([EFFORT, unset])).toEqual({
       label: "High",
-      speedLabel: null,
+      speedIcon: null,
       ultracode: false,
     });
   });

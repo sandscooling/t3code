@@ -48,7 +48,7 @@ import * as CheckpointStore from "../../../checkpointing/CheckpointStore.ts";
 import * as BackgroundCompactionService from "../../../orchestration-v2/BackgroundCompactionService.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as GitWorkflow from "../../../git/GitWorkflowService.ts";
-import { CodexProviderCapabilities } from "../../../orchestration-v2/Adapters/CodexAdapter.ts";
+import { CodexProviderCapabilities } from "../../../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as CommandReceiptStore from "../../../orchestration-v2/CommandReceiptStore.ts";
 import * as ContextHandoffService from "../../../orchestration-v2/ContextHandoffService.ts";
 import * as EventSink from "../../../orchestration-v2/EventSink.ts";
