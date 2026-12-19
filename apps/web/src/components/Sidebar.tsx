@@ -562,9 +562,10 @@ function useSidebarThreads(input: {
   } = input;
   // Fork: group rows by project, unless a project scope already shows one or
   // upstream's boring folders are on. The Working shelf stays flat-list only.
+  // An environment filter alone keeps grouping, so this never reads projectScopeKey.
   const grouped =
     useClientSettings((s) => s.sidebarGroupThreadsByProject) &&
-    projectScopeKey === null &&
+    scopedProjectKeys === null &&
     folderGroups === null;
   const shelfRouteThreadKey = routeRowThreadKey === departingThreadKey ? null : routeRowThreadKey;
   // Folders already separate the work, so boring mode has no Working shelf.
