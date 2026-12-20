@@ -52,6 +52,25 @@ export const spawnedThreadIdsOf = (
 
 type SettleCommand = Extract<OrchestrationV2ServerCommand, { readonly type: "thread.settle" }>;
 
+interface SettleCascadeDeps<E> {
+  readonly projectionStore: Pick<ProjectionStoreV2Shape, "getSpawnedThreadIds" | "getThread">;
+  readonly threadDispatch: Pick<KeyedLock<ThreadId>, "withLock">;
+  readonly dispatchWithReceipt: (command: SettleCommand) => Effect.Effect<unknown, E>;
+}
+
+/**
+ * The cascade for a settle the thread's own agent asked for mid-turn, which upstream dispatches
+ * from settleThreadIfUnchanged rather than through dispatchWithReceipt. Superseded settles nothing.
+ */
+export const settleSpawnedThreadsIfSettled = <E>(
+  deps: SettleCascadeDeps<E>,
+  result: "settled" | "superseded",
+  input: Pick<SettleCommand, "commandId" | "threadId" | "expectedLatestRunId">,
+): Effect.Effect<void> =>
+  result === "settled"
+    ? settleSpawnedThreads(deps, { type: "thread.settle", ...input })
+    : Effect.void;
+
 /**
  * An explicit settle also settles this thread's spawned sessions, one level deep, each as its own
  * command under its own lock after the parent's commits, so a concurrent wake is ordered against it.
@@ -59,11 +78,7 @@ type SettleCommand = Extract<OrchestrationV2ServerCommand, { readonly type: "thr
  * Run it outside the parent's lock; it is uninterruptible and never fails (failures are logged).
  */
 export const settleSpawnedThreads = <E>(
-  deps: {
-    readonly projectionStore: Pick<ProjectionStoreV2Shape, "getSpawnedThreadIds" | "getThread">;
-    readonly threadDispatch: Pick<KeyedLock<ThreadId>, "withLock">;
-    readonly dispatchWithReceipt: (command: SettleCommand) => Effect.Effect<unknown, E>;
-  },
+  deps: SettleCascadeDeps<E>,
   command: OrchestrationV2ServerCommand,
 ): Effect.Effect<void> =>
   command.type !== "thread.settle"
