@@ -26,6 +26,7 @@ describe("derivePendingBackgroundWork startedAt", () => {
           status: "running",
           title: "Review",
           nativeItemRef: { nativeId: "sub" },
+          childThreadId: "child-1" as never,
           startedAt: itemStart,
         },
         {
@@ -54,5 +55,8 @@ describe("derivePendingBackgroundWork startedAt", () => {
       ["cmd", "2026-10-02T10:05:00.000Z"],
       ["unstarted", undefined],
     ]);
+    // Upstream's childThreadId backfill and the fork's start time land on one entry.
+    const sub = tasks.find((task) => task.taskId === "sub");
+    expect(sub?.kind === "subagent" ? sub.childThreadId : undefined).toBe("child-1");
   });
 });
