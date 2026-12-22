@@ -290,6 +290,7 @@ describe("ClaudeAdapter background wake turns", () => {
             listPermissionRules: Effect.die("unexpected permission rules read"),
             interrupt: Effect.sync(() => void interrupts.push("plain")),
             interruptCancellingQueued: (uuids) => Effect.sync(() => void interrupts.push(uuids)),
+            hasListeningServer: Effect.succeed(false),
             // Closing ends the stream, as the CLI exiting does.
             close: Queue.shutdown(sdkMessages),
           })),
