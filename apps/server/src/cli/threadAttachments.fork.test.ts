@@ -153,6 +153,26 @@ const sendCases = [
     error: "--output-schema cannot be combined with --image on thread send.",
   },
   {
+    name: "a text-only send carries --fresh to t3_thread_send",
+    images: [],
+    fresh: true,
+    failPost: undefined,
+    sendResult: { threadId, messageId: "m", runId: "r", status: "queued", delivery: "queued" },
+    expected: [
+      ["t3_thread_send", { threadId, message: "look", mode: "queue", freshContext: true }],
+    ],
+    error: undefined,
+  },
+  {
+    name: "--fresh beside images is refused before any upload",
+    images,
+    fresh: true,
+    failPost: undefined,
+    sendResult: undefined,
+    expected: [],
+    error: "--fresh cannot be combined with --image on thread send.",
+  },
+  {
     name: "a send with images uploads each one and sends them as attachments",
     images,
     failPost: undefined,
@@ -222,6 +242,7 @@ it.effect.each(sendCases)("$name", (testCase) =>
         threadId,
         message: "look",
         images: testCase.images,
+        ...(testCase.fresh === undefined ? {} : { fresh: testCase.fresh }),
         ...(testCase.outputSchema === undefined ? {} : { outputSchema: testCase.outputSchema }),
       },
       (url, image) =>

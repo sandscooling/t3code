@@ -1252,6 +1252,7 @@ const answerPendingQuestion = Effect.fn("cli.thread.answerPendingQuestion")(func
   tools: ThreadTools,
   threadId: ThreadId,
   message: string,
+  fresh: boolean,
 ) {
   const { requestIds } = yield* tools.call(
     "t3_pending_request",
@@ -1260,6 +1261,11 @@ const answerPendingQuestion = Effect.fn("cli.thread.answerPendingQuestion")(func
   );
   const [requestId, ...others] = requestIds;
   if (requestId === undefined) return null;
+  if (fresh) {
+    return yield* new ThreadUsageError({
+      detail: `Thread ${threadId} is waiting on a question, so --fresh can't start a new session. Answer the question first (send without --fresh, or in T3 Code).`,
+    });
+  }
   if (others.length > 0) {
     return yield* new ThreadUsageError({
       detail: `Thread ${threadId} is waiting on ${requestIds.length} questions. Answer them in T3 Code.`,
@@ -1293,6 +1299,12 @@ const threadSendCommand = Command.make("send", {
   ...projectLocationFlags,
   thread: threadArgument,
   message: messageArgument,
+  fresh: Flag.Boolean("fresh").pipe(
+    Flag.withDescription(
+      "Start a new provider session without the thread's earlier context, like /clear in the composer.",
+    ),
+    Flag.withDefault(false),
+  ),
   outputSchema: outputSchemaFlag,
   image: imageFlag, // Fork
   wait: waitFlag,
@@ -1315,7 +1327,9 @@ const threadSendCommand = Command.make("send", {
           const followWakes = flags.wait ? yield* threadIsIdle(tools, threadId) : false;
           // Fork: an answer carries no images, so a send with --image takes the attachment path.
           const requestId =
-            images.length === 0 ? yield* answerPendingQuestion(tools, threadId, message) : null;
+            images.length === 0
+              ? yield* answerPendingQuestion(tools, threadId, message, flags.fresh)
+              : null;
           if (requestId !== null) {
             if (flags.wait) {
               const { thread } = yield* tools.call(
@@ -1336,6 +1350,7 @@ const threadSendCommand = Command.make("send", {
             threadId,
             message,
             images,
+            fresh: flags.fresh,
             ...output,
           }); // Fork
           if (flags.wait) {

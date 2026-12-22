@@ -253,21 +253,34 @@ export const sendThreadMessage = Effect.fn("cli.thread.sendMessage")(function* (
     readonly threadId: ThreadId;
     readonly message: string;
     readonly images: ReadonlyArray<CliImage>;
+    readonly fresh?: boolean;
     readonly outputSchema?: { readonly [key: string]: Schema.Json };
   },
   post: PostImage = postImage,
 ) {
-  const { threadId, message, images, outputSchema } = input;
+  const { threadId, message, images, fresh = false, outputSchema } = input;
   if (images.length === 0) {
     return yield* tools.call(
       "t3_thread_send",
-      { threadId, message, mode: "queue", ...(outputSchema === undefined ? {} : { outputSchema }) },
+      {
+        threadId,
+        message,
+        mode: "queue",
+        ...(fresh ? { freshContext: true } : {}),
+        ...(outputSchema === undefined ? {} : { outputSchema }),
+      },
       OrchestratorMcpThreadSendResult,
     );
   }
   if (outputSchema !== undefined) {
     return yield* new ThreadImageError({
       detail: "--output-schema cannot be combined with --image on thread send.",
+    });
+  }
+  // t3_thread_send_attachments has no fresh-context option.
+  if (fresh) {
+    return yield* new ThreadImageError({
+      detail: "--fresh cannot be combined with --image on thread send.",
     });
   }
   const sent = yield* callWithImages(
