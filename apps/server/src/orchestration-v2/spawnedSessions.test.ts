@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { CommandId, ThreadId, type OrchestrationV2AppThread } from "@t3tools/contracts";
+import { CommandId, RunId, ThreadId, type OrchestrationV2AppThread } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -7,7 +7,11 @@ import * as Fiber from "effect/Fiber";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 
 import { ProjectionStoreThreadNotFoundError } from "./ProjectionStore.ts";
-import { settleSpawnedThreads, spawnedThreadIdsOf } from "./spawnedSessions.ts";
+import {
+  settleSpawnedThreads,
+  settleSpawnedThreadsIfSettled,
+  spawnedThreadIdsOf,
+} from "./spawnedSessions.ts";
 
 const parent = ThreadId.make("thread:parent");
 const settledAt = DateTime.makeUnsafe("2026-10-03T12:00:00.000Z");
@@ -100,6 +104,22 @@ it.effect("never cascades an automatic settle or any other command", () =>
       reason: "user",
     });
     assert.deepStrictEqual(locked, []);
+  }),
+);
+
+it.effect("an agent closing its own thread cascades only for a settle that applied", () =>
+  Effect.gen(function* () {
+    const { deps, dispatchedIds } = yield* makeHarness([["child-a", null]]);
+    const close = {
+      commandId: CommandId.make("close-parent"),
+      threadId: parent,
+      expectedLatestRunId: RunId.make("run-1"),
+    };
+    yield* settleSpawnedThreadsIfSettled(deps, "applied", { ...close, action: "archive" });
+    yield* settleSpawnedThreadsIfSettled(deps, "superseded", { ...close, action: "settle" });
+    assert.deepStrictEqual(dispatchedIds, []);
+    yield* settleSpawnedThreadsIfSettled(deps, "applied", { ...close, action: "settle" });
+    assert.deepStrictEqual(dispatchedIds, [ThreadId.make("child-a")]);
   }),
 );
 

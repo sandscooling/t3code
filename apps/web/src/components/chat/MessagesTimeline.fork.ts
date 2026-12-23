@@ -1,6 +1,7 @@
 // Fork-owned: per-thread state for the latest turn's fold.
+import { type RunFolds, toggleRunFold } from "@t3tools/client-runtime/work-log/run-folds";
 import type { RunId } from "@t3tools/contracts";
-import { useState } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
 
 import type { TimelineLatestRun } from "./MessagesTimeline.logic";
 import {
@@ -40,13 +41,29 @@ export function useCollapsedLatestTurnFold(
     return true;
   };
 
-  /** Handles a fold click on the latest completed turn; false leaves it to upstream. */
-  const toggleLatestTurnFold = (runId: RunId) =>
-    apply(toggledCollapsedLatestRunId(collapsedLatestRunId, latestCompleted, runId));
+  /**
+   * Handles a fold click on the latest completed turn; false leaves it to upstream. A turn
+   * reopened by hand joins upstream's opened runs, so it stays open when the next run starts;
+   * a collapse leaves them. Opening by default, a citation or a find match never joins.
+   */
+  const toggleLatestTurnFold = (runId: RunId, setRunFolds: Dispatch<SetStateAction<RunFolds>>) => {
+    const next = toggledCollapsedLatestRunId(collapsedLatestRunId, latestCompleted, runId);
+    if (!apply(next)) return false;
+    const reopened = next === null;
+    setRunFolds((folds) =>
+      folds.expandedRunIds.has(runId) === reopened ? folds : toggleRunFold(folds, runId),
+    );
+    return true;
+  };
 
   /** Opens the latest completed turn for a citation; false leaves it to upstream. */
   const openLatestTurnFold = (runId: RunId) =>
     apply(citedCollapsedLatestRunId(collapsedLatestRunId, latestCompleted, runId));
 
-  return { collapsedLatestRunId, toggleLatestTurnFold, openLatestTurnFold };
+  return {
+    collapsedLatestRunId,
+    latestCompletedTurnId: latestCompleted,
+    toggleLatestTurnFold,
+    openLatestTurnFold,
+  };
 }

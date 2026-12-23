@@ -46,8 +46,8 @@ export function toggledCollapsedLatestRunId(
 /**
  * The collapsed latest run id after a citation opens `runId`, or `undefined`
  * when the run is not the latest completed one and upstream adds it to
- * `expandedRunIds`. The latest completed run never joins that set, so a
- * later collapse of it cannot come back open once a newer run arrives.
+ * `expandedRunIds`. A citation never adds the latest completed run to that
+ * set, so it folds as usual once a newer run arrives.
  */
 export function citedCollapsedLatestRunId(
   collapsedLatestRunId: RunId | null,

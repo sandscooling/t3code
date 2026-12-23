@@ -1209,7 +1209,8 @@ const make = Effect.gen(function* () {
     // spawned before dispatch returns, so this only reports. A session settling itself is mid-turn, so
     // it settles, cascade included, once that turn completes.
     const result = yield* threads
-      .settleThread({
+      .closeThread({
+        action: "settle",
         commandId: yield* newCommandId,
         threadId: target.id,
         byOwnAgent: target.id === caller.id,

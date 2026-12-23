@@ -60,14 +60,17 @@ interface SettleCascadeDeps<E> {
 
 /**
  * The cascade for a settle the thread's own agent asked for mid-turn, which upstream dispatches
- * from settleThreadIfUnchanged rather than through dispatchWithReceipt. Superseded settles nothing.
+ * from closeThreadIfUnchanged rather than through dispatchWithReceipt. That function also archives:
+ * an archive settles no one, and neither does a superseded close.
  */
 export const settleSpawnedThreadsIfSettled = <E>(
   deps: SettleCascadeDeps<E>,
-  result: "settled" | "superseded",
-  input: Pick<SettleCommand, "commandId" | "threadId" | "expectedLatestRunId">,
+  result: "applied" | "superseded",
+  input: Pick<SettleCommand, "commandId" | "threadId" | "expectedLatestRunId"> & {
+    readonly action: "settle" | "archive";
+  },
 ): Effect.Effect<void> =>
-  result === "settled"
+  result === "applied" && input.action === "settle"
     ? settleSpawnedThreads(deps, { type: "thread.settle", ...input })
     : Effect.void;
 
