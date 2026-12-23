@@ -1,15 +1,13 @@
+import { AttachmentCreateUploadUrlResult } from "@t3tools/contracts/assets";
+import { MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  AttachmentCreateUploadUrlResult,
   getProviderAttachmentLimitError,
-  MessageId,
-  OrchestrationV2RunStatus,
-  OrchestratorMcpThreadSendResult,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   PROVIDER_SEND_TURN_SUPPORTED_IMAGE_MIME_TYPES,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
+import { OrchestrationV2RunStatus } from "@t3tools/contracts/orchestrationV2";
+import { OrchestratorMcpThreadSendResult } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -17,8 +15,10 @@ import * as Runtime from "effect/Runtime";
 import * as Schema from "effect/Schema";
 import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
-import { Flag } from "effect/cli";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import * as Flag from "effect/cli/Flag";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import { fileHeaderMimeType } from "../workspace/fileHeaderMimeType.ts";
 import type { ThreadTools } from "./thread.ts";

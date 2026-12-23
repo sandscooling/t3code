@@ -1,5 +1,5 @@
 // Fork-owned tests for MessagesTimeline.logic.test.ts.
-import { MessageId, RunId } from "@t3tools/contracts";
+import { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { TimelineEntry } from "../../session-logic";

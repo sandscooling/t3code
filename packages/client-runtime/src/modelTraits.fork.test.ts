@@ -1,6 +1,6 @@
 // Fork-owned tests for modelTraits.ts.
 import { describe, expect, it } from "vite-plus/test";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
 import { buildTraitsTriggerDisplay } from "./modelTraits.ts";
 
 function selectDescriptor(

@@ -4,7 +4,7 @@
  * peeks as a 1x1 px, 1% opacity click-through corner, the webview full-size inside it, and the
  * desktop unthrottles the guest (automationDrawing.fork.ts). Behind-the-app is unreliable on Windows.
  */
-import type { DesktopPreviewBridge } from "@t3tools/contracts";
+import type { DesktopPreviewBridge } from "@t3tools/contracts/ipc";
 import { create } from "zustand";
 
 import type { HostedBrowserWebviewWrapperStyle } from "./hostedBrowserWebviewStyle";

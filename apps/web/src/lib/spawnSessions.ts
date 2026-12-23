@@ -1,11 +1,10 @@
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadEnvMode } from "@t3tools/contracts/environment";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   DEFAULT_PROVIDER_INTERACTION_MODE,
   DEFAULT_RUNTIME_MODE,
-  type EnvironmentId,
-  type ModelSelection,
-  type ProjectId,
-  type ThreadEnvMode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerPolicy";
 import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useAtomValue } from "@effect/atom-react";

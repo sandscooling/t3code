@@ -3,8 +3,8 @@
 // sites; SidebarBrowserStatus.logic.ts decides the state.
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import { useMessages } from "gt-react";
 import { GlobeIcon } from "lucide-react";
 

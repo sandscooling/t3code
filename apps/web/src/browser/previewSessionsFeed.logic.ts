@@ -3,14 +3,9 @@
 // never reach the sidebar globe or SettledPreviewReaper, and a tab closed elsewhere lingers.
 import { parseScopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
-import {
-  type EnvironmentId,
-  type PreviewEvent,
-  type PreviewListInput,
-  type PreviewListResult,
-  type ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewEvent, PreviewListInput, PreviewListResult } from "@t3tools/contracts/preview";
 
 import {
   applyPreviewServerEvent,

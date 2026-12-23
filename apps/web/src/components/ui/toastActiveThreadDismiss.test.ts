@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { assert, describe, it } from "vite-plus/test";
 
 import { toastIdsToDismissForActiveThread } from "./toastActiveThreadDismiss";

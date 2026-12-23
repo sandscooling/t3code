@@ -1,5 +1,7 @@
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, PreviewCloseInput, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewCloseInput } from "@t3tools/contracts/preview";
 
 import {
   beginPreviewSessionClose,

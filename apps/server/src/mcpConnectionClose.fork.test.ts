@@ -4,7 +4,7 @@ import type * as NodeNet from "node:net";
 import { expect, it } from "@effect/vitest";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as Effect from "effect/Effect";
-import { HttpServerResponse } from "effect/http";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { describe } from "vite-plus/test";
 
 import { closeMcpConnections, isMcpRequestPath } from "./mcpConnectionClose.fork.ts";

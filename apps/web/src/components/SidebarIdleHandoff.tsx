@@ -2,7 +2,7 @@
 // thread stays idle. Sidebar.tsx keeps only the call site; the server decides
 // the time with the same rules its idle handoff worker fires on.
 import { createEnvironmentRpcQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
-import { SESSION_IDLE_HANDOFF_DUE_METHOD } from "@t3tools/contracts";
+import { SESSION_IDLE_HANDOFF_DUE_METHOD } from "@t3tools/contracts/orchestrationTools";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { msg, useMessages } from "gt-react";
 import { TimerIcon } from "lucide-react";

@@ -1,5 +1,5 @@
 // Fork-owned: the latest finished turn shows its work; older turns fold.
-import type { RunId } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 
 import type { TimelineLatestRun } from "./MessagesTimeline.logic";
 

@@ -1,4 +1,4 @@
-import type { ServerProviderModel } from "@t3tools/contracts";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 
 /**
  * Fork: the text-generation model's traits, without Claude's output style. Titles, commit messages

@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
-import { Tool } from "effect/ai";
+import * as Tool from "effect/ai/Tool";
 
 import { OrchestrationToolkit } from "./tools.ts";
 

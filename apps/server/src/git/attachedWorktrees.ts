@@ -4,13 +4,12 @@
  * deletes them. Its own worktrees live under `ServerConfig.worktreesDir`, so
  * that directory is the line between the two.
  */
-import {
-  GitCommandError,
-  type OrchestrationV2ProviderThread,
-  type OrchestrationV2Run,
-  type OrchestrationV2TurnItem,
-  type VcsRemoveWorktreeInput,
-} from "@t3tools/contracts";
+import { GitCommandError, type VcsRemoveWorktreeInput } from "@t3tools/contracts/git";
+import type {
+  OrchestrationV2ProviderThread,
+  OrchestrationV2Run,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

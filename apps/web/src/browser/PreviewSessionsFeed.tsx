@@ -1,8 +1,8 @@
 "use client";
 
 import { RegistryContext } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useContext, useEffect, useRef } from "react";
 
 import { useActivePreviewSessions } from "~/previewStateStore";

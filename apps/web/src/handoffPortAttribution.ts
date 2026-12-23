@@ -4,8 +4,9 @@
  * own shell names its predecessors, so this holds after the prune deletes their threads.
  */
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import * as Atom from "effect/reactivity/Atom";
 
 import { environmentThreadShells } from "./state/threads";
 

@@ -4,11 +4,12 @@ import type { AnyRouter } from "@tanstack/react-router";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { getMessages } from "gt-react";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { stubGlobal } from "../../test/render";
 
@@ -28,6 +29,7 @@ const state = vi.hoisted(() => ({
   turnError: false,
   limited: false,
   subagent: false,
+  sideChat: false,
   gone: false,
   // Reuse the last thread object, as the shell reducer does for an unchanged thread.
   unchanged: false,
@@ -71,8 +73,9 @@ function mockThreadShell() {
     activeProviderThreadId: null,
     lineage: {
       rootThreadId: "thread-1",
-      parentThreadId: state.subagent ? "parent" : null,
-      relationshipToParent: state.subagent ? "subagent" : null,
+      parentThreadId: state.subagent || state.sideChat ? "parent" : null,
+      relationshipToParent: state.subagent ? "subagent" : state.sideChat ? "fork" : null,
+      ...(state.sideChat ? { sideChat: true } : {}),
     },
     forkedFrom: null,
     createdBy: "user",
@@ -185,6 +188,7 @@ vi.mock("./ui/toast", () => ({
 
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
 import { type ThreadPopout, useThreadPopoutStore } from "../threadPopoutStore";
+import { useRightPanelStore } from "../rightPanelStore";
 import { useUiStateStore } from "../uiStateStore";
 
 const shellAtom = Atom.family((_id: string) => Atom.make<unknown>(null));
@@ -228,6 +232,7 @@ function setup() {
     turnError: false,
     limited: false,
     subagent: false,
+    sideChat: false,
     gone: false,
     unchanged: false,
     background: [],
@@ -549,5 +554,48 @@ describe("thread notifications", () => {
     expect(toast).not.toHaveProperty("timeout");
     expect(toast).not.toHaveProperty("id");
     expect(toast?.data?.dismissOnActiveThreadRef).toBe(null);
+  });
+
+  // Fork: upstream alerts a side chat's question on its parent, so its own toast would be a second.
+  it("raises no toast for a side chat's question, on arrival or after a restart", async () => {
+    await using app = setup();
+    state.sideChat = true;
+    state.input = true;
+    await app.render();
+    state.input = false;
+    await app.render();
+    state.approval = true;
+    await app.render();
+    await app.settle();
+    expect(state.add).not.toHaveBeenCalled();
+    expect(state.sound).not.toHaveBeenCalled();
+  });
+
+  it("gives a finished side chat its sound and popup, but no toast", async () => {
+    await using app = setup();
+    state.mode = "notifications-and-sound";
+    state.focused = false;
+    state.sideChat = true;
+    await app.render();
+    state.completedAt = "2026-09-13T10:00:00.000Z";
+    await app.render();
+    expect(state.sound).toHaveBeenCalledWith("completion", expect.any(Function));
+    expect(state.notification).toHaveBeenCalledTimes(1);
+    expect(state.add).not.toHaveBeenCalled();
+  });
+
+  it("opens a failed side chat in its parent from the toast", async () => {
+    await using app = setup();
+    onTestFinished(() => void useRightPanelStore.setState({ byThreadKey: {} }));
+    state.sideChat = true;
+    await app.render();
+    state.sessionError = true;
+    await app.render();
+    expect(state.add).toHaveBeenCalledTimes(1);
+    state.add.mock.calls[0]?.[0].actionProps.onClick();
+    expect(state.navigate).toHaveBeenCalledWith({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: "env-1", threadId: "parent" },
+    });
   });
 });

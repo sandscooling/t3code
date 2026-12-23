@@ -1,4 +1,5 @@
-import { ProviderInstanceId, type ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";

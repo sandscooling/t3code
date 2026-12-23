@@ -10,9 +10,12 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
-import { ClaudeSettings, EnvironmentId, type ServerProviderSlashCommand } from "@t3tools/contracts";
-import { HttpClient, HttpClientResponse } from "effect/http";
-import { ChildProcessSpawner } from "effect/process";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerProviderSlashCommand } from "@t3tools/contracts/server";
+import { ClaudeSettings } from "@t3tools/contracts/settings";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { checkClaudeProviderStatus } from "./ClaudeProvider.ts";
 import {

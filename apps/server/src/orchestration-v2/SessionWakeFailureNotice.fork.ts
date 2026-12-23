@@ -3,16 +3,14 @@
  * a failed run, or (for a wake steered into it) is stopped or restarted, maybe before the agent
  * read it. A session_spawn's opening message counts as a wake.
  */
-import {
-  CommandId,
-  MessageId,
-  SESSION_SUCCESSOR_MAX_HOPS,
-  ThreadId,
-  type OrchestrationV2ConversationMessage,
-  type OrchestrationV2DomainEvent,
-  type OrchestrationV2ProviderFailure,
-  type OrchestrationV2Run,
-} from "@t3tools/contracts";
+import { CommandId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { SESSION_SUCCESSOR_MAX_HOPS } from "@t3tools/contracts/orchestrationTools";
+import type {
+  OrchestrationV2ConversationMessage,
+  OrchestrationV2DomainEvent,
+  OrchestrationV2ProviderFailure,
+  OrchestrationV2Run,
+} from "@t3tools/contracts/orchestrationV2";
 import {
   latestExecutedRun,
   latestRootProviderFailure,

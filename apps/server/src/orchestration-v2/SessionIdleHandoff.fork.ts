@@ -4,16 +4,16 @@
  * its prompt cache is warm. Its table is self-created, since a fork migration needs renumbering each
  * sync; idle time is persisted and the command id names the run, so a restart never repeats one.
  */
+import { CommandId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  CommandId,
   IDLE_HANDOFF_DEFAULT_AFTER_MINUTES,
   IDLE_HANDOFF_DEFAULT_MIN_TOKENS,
-  MessageId,
-  ThreadId,
-  type OrchestrationV2ThreadProjection,
-  type OrchestrationV2ThreadShell,
   type SessionIdleHandoffSetting,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationTools";
+import type {
+  OrchestrationV2ThreadProjection,
+  OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

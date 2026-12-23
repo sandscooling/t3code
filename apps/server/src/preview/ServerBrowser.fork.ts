@@ -7,7 +7,7 @@
  */
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { constVoid } from "effect/Function";
+import * as Function from "effect/Function";
 
 import type { DesktopTabKey } from "./DesktopBrowserChannel.ts";
 
@@ -45,7 +45,7 @@ export const make = Effect.fnUntraced(function* (
 
   /** Holds a desktop tab drawing; the returned function lets go, once. Headless tabs always draw. */
   const acquire = (tab: DrawingTab): (() => void) => {
-    if (tab.desktop === null) return constVoid;
+    if (tab.desktop === null) return Function.constVoid;
     const key = { threadId: tab.threadId, tabId: tab.tabId };
     const id = keyOf(key);
     let lease = leases.get(id);

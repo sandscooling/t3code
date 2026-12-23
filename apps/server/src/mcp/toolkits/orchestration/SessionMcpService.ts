@@ -4,25 +4,15 @@
  * can run a crew across projects. v2's `delegate_task` children are hidden subagents and its thread
  * tools stop at the caller's project; these reach any project by threadId.
  */
+import { CommandId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { VcsListRefsResult } from "@t3tools/contracts/git";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   ALL_PROJECTS,
-  CommandId,
-  isListedThreadLineage,
-  isProviderAvailable,
-  MessageId,
   OrchestrationToolError,
-  scheduledTaskThreadMode,
   SESSION_HANDOFF_PREDECESSORS_MAX,
   SESSION_SUCCESSOR_MAX_HOPS,
-  ThreadId,
-  type ModelSelection,
-  type ThreadGroup,
-  type OrchestrationV2ConversationMessage,
-  type OrchestrationV2ThreadShell,
-  type OrchestrationV2TurnItem,
-  type Project,
-  type ProviderOptionDescriptor,
-  type ServerProvider,
   type SessionIdleHandoffSetting,
   type SessionIdleHandoffInput,
   type SessionIdleHandoffResult,
@@ -45,8 +35,17 @@ import {
   type SessionStatus,
   type SessionWakeInput,
   type SessionWakeResult,
-  type VcsListRefsResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationTools";
+import {
+  isListedThreadLineage,
+  type ThreadGroup,
+  type OrchestrationV2ConversationMessage,
+  type OrchestrationV2ThreadShell,
+  type OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
+import type { Project } from "@t3tools/contracts/project";
+import { scheduledTaskThreadMode } from "@t3tools/contracts/scheduledTask";
+import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
 import {
   createModelSelection,
   getProviderOptionCurrentValue,

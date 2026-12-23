@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 /**
  * Fork: ids of toasts that asked to be retired once their thread is on screen. A toast already

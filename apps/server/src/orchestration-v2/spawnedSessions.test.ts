@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { CommandId, RunId, ThreadId, type OrchestrationV2AppThread } from "@t3tools/contracts";
+import { CommandId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2AppThread } from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

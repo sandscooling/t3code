@@ -4,7 +4,8 @@
  * where the provider's steer waits for the running tool instead of cancelling it, so the target
  * keeps its work and reads the message at its next step. Anything else queues, as before.
  */
-import { ProviderDriverKind, type ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 import * as Effect from "effect/Effect";
 

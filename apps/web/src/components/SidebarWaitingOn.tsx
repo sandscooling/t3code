@@ -1,4 +1,5 @@
-import type { EnvironmentId, OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts/orchestrationV2";
 import { msg, useMessages } from "gt-react";
 import { BotIcon, TerminalIcon } from "lucide-react";
 import type { ComponentType } from "react";

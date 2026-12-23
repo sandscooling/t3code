@@ -1,6 +1,6 @@
 // Fork-owned: per-thread state for the latest turn's fold.
 import { type RunFolds, toggleRunFold } from "@t3tools/client-runtime/work-log/run-folds";
-import type { RunId } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import { type Dispatch, type SetStateAction, useState } from "react";
 
 import type { TimelineLatestRun } from "./MessagesTimeline.logic";

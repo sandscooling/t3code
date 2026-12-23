@@ -1,4 +1,4 @@
-import type { ContextMenuItem } from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 import type { SidebarOrchestratorColor } from "@t3tools/contracts/settings";
 import { msg, mSource, type Msg } from "gt-react";
 
