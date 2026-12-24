@@ -1,4 +1,4 @@
-import { expect, it } from "@effect/vitest";
+import { expect, it, vi } from "@effect/vitest";
 import { DesktopBrowserEvent } from "@t3tools/contracts/desktopBrowser";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -69,5 +69,79 @@ it.effect("holds page events after the frame tree until its reply on the fork's 
     });
     const messages = yield* Fiber.join(reader);
     expect(messages.map(({ id, method }) => id ?? method)).toEqual([2, "Page.frameNavigated"]);
+  }),
+);
+
+// Fork keys skip upstream's `send`, and Electron reports each as a press at the guest.
+it.effect("keeps a late download with the agent after its key, until a person presses one", () =>
+  Effect.gen(function* () {
+    let time = 10_000;
+    using _now = vi.spyOn(performance, "now").mockImplementation(() => time);
+    const debuggee = Object.assign(new NodeEvents.EventEmitter(), {
+      sendCommand: (method: string, params: Record<string, unknown> = {}) => {
+        if (method === "Page.getFrameTree") {
+          return Promise.resolve({ frameTree: { frame: { id: "MAIN" } } });
+        }
+        if (method === "Page.createIsolatedWorld") {
+          return Promise.resolve({ executionContextId: 1 });
+        }
+        if (method === "Target.getTargetInfo") {
+          return Promise.resolve({ targetInfo: { targetId: "GUEST" } });
+        }
+        if (method !== "Runtime.evaluate") return Promise.resolve({});
+        const focusWalk = String(params["expression"]).includes("__t3KeyTarget = active");
+        const value = focusWalk ? { frame: false, multiline: false } : null;
+        return Promise.resolve({ result: { value } });
+      },
+    });
+    const webContents = Object.assign(new NodeEvents.EventEmitter(), {
+      getURL: () => "http://localhost/",
+      getTitle: () => "Page",
+      getUserAgent: () => "Electron",
+      isLoadingMainFrame: () => false,
+      isDestroyed: () => false,
+      isCrashed: () => false,
+      setIgnoreMenuShortcuts: () => undefined,
+      // Electron emits both inside the call.
+      sendInputEvent: (packet: { readonly type: string }) => {
+        webContents.emit("before-input-event", {}, packet);
+        webContents.emit("input-event", {}, packet);
+      },
+    });
+    const guest = webContents as unknown as Electron.WebContents;
+    const host = yield* DesktopBrowserHost.make;
+    host.attach(key, { webContents: guest, debugger: debuggee as unknown as Electron.Debugger });
+    const pressEnter = (id: number) =>
+      Effect.gen(function* () {
+        const reply = yield* host.events.pipe(
+          Stream.map((line) => decodeEvent(new TextDecoder().decode(line))),
+          Stream.filter((event) => event.type === "cdp" && decodeMessage(event.message).id === id),
+          Stream.runHead,
+          Effect.forkScoped,
+        );
+        yield* Effect.yieldNow;
+        const params = { type: "rawKeyDown", key: "Enter" };
+        yield* host.handleCommandLine(
+          encodeJson({
+            type: "cdp",
+            ...key,
+            message: encodeJson({
+              id,
+              method: "Input.dispatchKeyEvent",
+              params,
+              sessionId: "t3-preview-page",
+            }),
+          }),
+        );
+        yield* Fiber.join(reply);
+        time += 60_000;
+      });
+
+    yield* pressEnter(1);
+    expect(host.humanStartedDownload(guest), "after the agent's key").toBe(false);
+    webContents.emit("before-input-event", {}, { type: "keyDown" });
+    expect(host.humanStartedDownload(guest), "after a person's key").toBe(true);
+    yield* pressEnter(2);
+    expect(host.humanStartedDownload(guest), "after the agent's next key").toBe(false);
   }),
 );

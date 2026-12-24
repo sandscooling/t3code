@@ -25,6 +25,7 @@ import {
   sendPageCommand,
 } from "./GuestInput.ts";
 import * as GuestInput from "./guestInput.fork.ts"; // Fork
+import * as GuestKeys from "./guestKeys.fork.ts"; // Fork
 
 const encodeEvent = Schema.encodeSync(Schema.fromJsonString(DesktopBrowserEvent));
 const decodeCommand = Schema.decodeUnknownOption(Schema.fromJsonString(DesktopBrowserCommand));
@@ -761,6 +762,8 @@ export const make = Effect.gen(function* () {
             if (fromAgent(owner)) {
               tab.agentUsed = true;
               tab.agentLedAt = performance.now();
+              // Fork: these skip `send`, which claims the page for the agent's other input.
+              if (GuestKeys.isGuestKeyMethod(method)) tab.agentOwnsPage = true;
             } else if (method.startsWith("Input.") && !POINTER_TRAVEL.has(params["type"])) {
               tab.agentLedAt = Number.NEGATIVE_INFINITY;
               tab.agentOwnsPage = false;
@@ -965,6 +968,7 @@ export const make = Effect.gen(function* () {
       agentOwnsPage: false,
       relayedPresses: 0,
       onLocalInput: (_event, input) => {
+        if (GuestKeys.isAgentKey(debuggee.webContents)) return; // Fork: not a person's press.
         if (LOCAL_PRESS.has(input.type) && tab.relayedPresses === 0) tab.agentOwnsPage = false;
       },
       focusEmulated: false,
