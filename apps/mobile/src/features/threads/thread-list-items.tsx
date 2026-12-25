@@ -1614,12 +1614,13 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     ids.has(thread.environmentId),
   );
   const syncing = !props.preview && liveSyncing;
-  const statusEntry =
-    threadRowStatusLabel(status, {
-      goalActive: thread.goal?.status === "active",
-      // A completion read from rows that are still checking in can be old news.
-      unread: isUnread && !syncing,
-    }) ?? (isIdleCrew ? IDLE_STATUS_LABEL : undefined);
+  const upstreamStatusEntry = threadRowStatusLabel(status, {
+    goalActive: thread.goal?.status === "active",
+    // A completion read from rows that are still checking in can be old news.
+    unread: isUnread && !syncing,
+  });
+  // Fork: a separate statement, since React Compiler skips the row when this wraps the call above.
+  const statusEntry = upstreamStatusEntry ?? (isIdleCrew ? IDLE_STATUS_LABEL : undefined);
   const statusLabel = statusEntry && {
     ...statusEntry,
     label: statusEntry.label === null ? null : m(statusEntry.label),
