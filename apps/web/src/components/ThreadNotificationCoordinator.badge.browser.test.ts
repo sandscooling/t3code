@@ -665,7 +665,12 @@ it.each(["macOS notification", "toast"])(
     app.openThread("one", "elsewhere");
     state.shells.set(
       "one",
-      sideChat({ turnId: "turn", state: "completed", completedAt: "2026-09-13T07:00:01.000Z" }),
+      sideChat({
+        turnId: "turn",
+        // Fork: a completion has no toast, so the toast case uses a failure.
+        state: surface === "toast" ? "error" : "completed",
+        completedAt: "2026-09-13T07:00:01.000Z",
+      }),
     );
     const sent = () => (surface === "toast" ? state.toast.mock.calls : TestNotification.sent);
     await vi.waitFor(() => expect(sent()).toHaveLength(1));
