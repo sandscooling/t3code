@@ -46,6 +46,7 @@ import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import * as SourceControlRepositoryService from "../sourceControl/SourceControlRepositoryService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import * as LaunchNotices from "./LaunchNotices.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import { AssetSigner } from "../assets/AssetSigner.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
@@ -103,6 +104,7 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(PeerLinkRequests)({}),
   Layer.mock(PeerLinks)({}),
   Layer.mock(RemoteDelegation)({}),
+  Layer.mock(LaunchNotices.LaunchNotices)({}),
   Layer.mock(EnvironmentThemeService)({}),
   Layer.mock(IssueService)({}),
   Layer.mock(ThreadIssueService)({}),
