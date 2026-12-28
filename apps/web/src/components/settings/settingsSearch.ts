@@ -1168,7 +1168,7 @@ const SETTINGS_ROWS = [
   {
     id: "generate-thread-titles",
     title: msg("Generate thread titles"),
-    to: "/settings/general",
+    to: "/settings/threads", // Fork: the row sits with Text generation
   },
   {
     id: "text-generation-model",
