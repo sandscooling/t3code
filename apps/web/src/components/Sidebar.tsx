@@ -1605,7 +1605,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
   // An archived, deleted or filtered row takes its editor along without a blur. End the rename, or
   // the editor would take focus when the row returns.
-  if (renamingThreadKey !== null && !orderedThreadKeys.includes(renamingThreadKey)) {
+  // Fork: project groups also draw the rows of a collapsed thread group.
+  const drawnKeys = groupedSidebar.listItems === null ? orderedThreadKeys : allOrderedThreadKeys;
+  if (renamingThreadKey !== null && !drawnKeys.includes(renamingThreadKey)) {
     setRenamingThreadRef(null);
   }
   const pinnedByGroup = pinnedThreadsByGroup(threads);

@@ -1381,16 +1381,7 @@ export function resolveThreadStatusPill(input: {
   }
 
   // Fork: an unsettled crew session between turns is idle, not done.
-  if (
-    isIdleCrewSession(
-      thread,
-      resolveThreadListStatus({
-        ...thread,
-        blockedOnThreadWait: thread.blockedOnThreadWait === true,
-        pendingBackgroundTasks: thread.pendingBackgroundTasks ?? [],
-      }),
-    )
-  ) {
+  if (isIdleCrewSession(thread, status)) {
     return {
       label: msg("Idle"),
       colorClass: "text-sidebar-muted-foreground",

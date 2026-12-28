@@ -997,6 +997,55 @@ describe("sidebar rename", () => {
   });
 });
 
+// Fork: project groups draw the rows of a collapsed thread group, so those rows rename too.
+describe("sidebar rename while threads group by project", () => {
+  it("keeps the rename of a row in a collapsed thread group", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarGroupThreadsByProject: true });
+    const collapsedKey = "t3code:sidebar:collapsed-groups";
+    const previousCollapsed = window.localStorage.getItem(collapsedKey);
+    stack.defer(() =>
+      previousCollapsed === null
+        ? window.localStorage.removeItem(collapsedKey)
+        : window.localStorage.setItem(collapsedKey, previousCollapsed),
+    );
+    window.localStorage.setItem(collapsedKey, JSON.stringify(["lane"]));
+    const proj = project("t3code");
+    const grouped = { ...threadShell(proj.id, 0), group: { id: "lane", name: "Lane" } };
+    for (const scope of [vi.mocked(readEnvironmentScope), vi.mocked(useEnvironmentScope)]) {
+      scope.mockReturnValue(true);
+      stack.defer(() => scope.mockRestore());
+    }
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(new Set([proj.environmentId]));
+    vi.mocked(useQuietThreadShells).mockReturnValue([grouped]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: { environmentId: proj.environmentId, projectId: proj.id },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const row = () =>
+      screen.container.querySelector<HTMLElement>(`[data-sidebar-row="local:${grouped.id}"]`);
+    await vi.waitFor(() => expect(row()).not.toBeNull());
+    expect(screen.container.querySelector('[data-testid="sidebar-group-header"]')).not.toBeNull();
+    await act(() => row()!.focus());
+    await userEvent.keyboard("{F2}");
+    await expect.element(screen.getByRole("textbox", { name: "Thread title" })).toHaveFocus();
+  });
+});
+
 describe("sidebar settled pagination", () => {
   it("retries a failed page without revealing another one", async () => {
     // Threads below `loaded` are listed; a page past them fails while `failing` is set.
