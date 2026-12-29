@@ -2691,6 +2691,7 @@ const turnStartWithMissingWorktree = (
           NodePathLayer.layer,
           Layer.mock(GitWorkflow.GitWorkflowService)({
             pruneWorktrees: () => Effect.void,
+            findSavedWorktreeHead: () => Effect.succeed(null),
             // Upstream recreates from the thread's branch when it still exists.
             listLocalBranchNames: () =>
               Effect.succeed(thread.branch === null ? [] : [thread.branch]),
