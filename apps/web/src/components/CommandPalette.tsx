@@ -3315,12 +3315,6 @@ function OpenCommandPaletteDialog(props: {
       return;
     }
 
-    if (event.shiftKey && (event.key === "Home" || event.key === "End")) {
-      // Base UI's list navigation would cancel these; they extend the text selection.
-      (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
-      return;
-    }
-
     // Fork: Enter and Tab on a "New thread in..." list with a session count.
     if (
       handleSessionCountKey(event, {
