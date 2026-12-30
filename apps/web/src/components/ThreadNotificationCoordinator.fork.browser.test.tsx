@@ -1,6 +1,7 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- fork suite written before the mock ban; porting it to Story is a separate change.
 // Fork-owned tests for ThreadNotificationCoordinator.
 import type { AnyRouter } from "@tanstack/react-router";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
@@ -239,8 +240,9 @@ function setup() {
   });
   lastThreadShell = undefined;
   const stack = new AsyncDisposableStack();
-  useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
-  stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: [] }));
+  const unfiltered = { sidebarProjectScopeKeys: [], sidebarExcludedEnvironmentIds: [] };
+  useUiStateStore.setState(unfiltered);
+  stack.defer(() => useUiStateStore.setState(unfiltered));
   stack.use(
     vi
       .spyOn(document, "visibilityState", "get")
@@ -542,6 +544,33 @@ describe("thread notifications", () => {
     );
 
     useUiStateStore.setState({ sidebarProjectScopeKeys: ["env-1:/repo/other"] });
+    expect(state.close).toHaveBeenCalledWith("toast-1");
+  });
+
+  it("shows a standing toast only while the environment filter includes its thread", async () => {
+    await using app = setup();
+    const exclude = (...ids: Array<string>) =>
+      useUiStateStore.setState({
+        sidebarExcludedEnvironmentIds: ids.map((id) => EnvironmentId.make(id)),
+      });
+    exclude("env-1", "env-2");
+    state.input = true;
+    await app.render();
+    expect(state.add).not.toHaveBeenCalled();
+
+    // Showing another environment restores nothing here.
+    exclude("env-1");
+    await app.settle();
+    expect(state.add).not.toHaveBeenCalled();
+
+    exclude();
+    await app.settle();
+    expect(state.add).toHaveBeenCalledTimes(1);
+    expect(state.add).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "thread-attention:env-1:thread-1", timeout: 0 }),
+    );
+
+    exclude("env-1");
     expect(state.close).toHaveBeenCalledWith("toast-1");
   });
 

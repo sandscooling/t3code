@@ -69,6 +69,7 @@ const fakeContextsLayer = Layer.succeed(ServerBrowser.ServerBrowserContextsProvi
       return page as unknown as Page;
     },
     async connectDesktopPage(endpoint: string) {
+      if (realDesktopPage) return realDesktopPage();
       const context = makeContext(undefined, desktopPageUrl);
       context.page.viewportSize.mockReturnValue(null);
       const setup = desktopSetup;
@@ -217,12 +218,13 @@ function makeContext(onClose?: (context: BrowserContext) => void, initialUrl = "
     reload: vi.fn(async () => {}),
     emulateMedia: vi.fn(async () => {}),
     waitForLoadState: vi.fn(async (_state?: string, _options?: { timeout?: number }) => {}),
-    evaluate: vi.fn(async () => ({
-      url,
-      title: "test page",
-      loading: false,
-      visibleText: "delete",
-    })),
+    consoleMessages: vi.fn(async () => []),
+    pageErrors: vi.fn(async () => []),
+    evaluate: vi.fn(async (script?: unknown) =>
+      String(script).includes("getEntriesByType")
+        ? []
+        : { url, title: "test page", loading: false, visibleText: "delete" },
+    ),
     ariaSnapshot: vi.fn(async () => '- button "delete" [ref=e1]'),
     locator: vi.fn((): unknown => {
       throw new Error("Unexpected locator action");
@@ -379,6 +381,7 @@ function makeEncoderPage() {
 const contexts: ReturnType<typeof makeContext>[] = [];
 let encoderPageOverride: Page | undefined;
 let realContextOverride: BrowserContext | undefined;
+let realDesktopPage: (() => Promise<{ browser: Browser; page: Page }>) | undefined;
 const contextRequests: Array<{ profileId: string; isolated: boolean }> = [];
 let heldStill: (() => Promise<void>) | null = null;
 let pageCopy = "";
@@ -577,6 +580,7 @@ beforeEach(() => {
   contexts.length = 0;
   encoderPageOverride = undefined;
   realContextOverride = undefined;
+  realDesktopPage = undefined;
   contextRequests.length = 0;
   heldStill = null;
   contextFailure = null;
@@ -3717,6 +3721,64 @@ it.live("a snapshot's console entries include what the page threw and never caug
   ).pipe(Effect.provide(layer)),
 );
 
+it.live("a desktop tab's first snapshot lists what its page logged and requested on load", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const profile = yield* fs.makeTempDirectoryScoped();
+      const desktop = yield* Effect.acquireRelease(
+        Effect.promise(() =>
+          chromium.launchPersistentContext(profile, {
+            headless: true,
+            args: ["--remote-debugging-port=0"],
+          }),
+        ),
+        (context) => Effect.promise(() => context.close()),
+      );
+      const url = "http://preview.test/";
+      yield* Effect.promise(() =>
+        desktop.route(`${url}**`, (route) =>
+          route.request().url() === url
+            ? route.fulfill({
+                contentType: "text/html",
+                body: `<h1>Probe</h1><script>console.error("boom-load"); fetch("/missing.json")</script>`,
+              })
+            : route.fulfill({ status: 404 }),
+        ),
+      );
+      const [port] = (yield* fs.readFileString(`${profile}/DevToolsActivePort`)).split("\n");
+      // The desktop loads the page itself, before the server connects to it.
+      realDesktopPage = async () => {
+        await desktop.pages()[0]!.goto(url, { waitUntil: "networkidle" });
+        const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+        return { browser, page: browser.contexts()[0]!.pages()[0]! };
+      };
+      const broker = yield* Broker.PreviewAutomationBroker;
+      yield* Effect.yieldNow;
+      desktopRendersNext = true;
+      const { tabId } = yield* broker.invoke<PreviewAutomationStatus>({
+        scope,
+        operation: "open",
+        input: { url, reuseExistingTab: false, open: false },
+      });
+      const snapshot = yield* broker.invoke<PreviewAutomationSnapshotMetadata>({
+        scope,
+        tabId: PreviewTabId.make(tabId!),
+        operation: "snapshot",
+        input: { pixelsRequired: false },
+      });
+      expect(snapshot.visibleText).toBe("Probe");
+      expect.soft(snapshot.consoleEntries.map(({ text }) => text)).toContain("boom-load");
+      expect(snapshot.networkEntries.map((entry) => [entry.url, entry.status])).toEqual(
+        expect.arrayContaining([
+          [url, 200],
+          [`${url}missing.json`, 404],
+        ]),
+      );
+    }),
+  ).pipe(Effect.provide(layer)),
+);
+
 it.live.each([
   {
     operation: "navigate" as const,
@@ -4548,22 +4610,26 @@ it.effect(
     }).pipe(Effect.provide(dependencies)),
 );
 
+/** Fork: a Playwright console message, as far as the server reads one. */
+const consoleMessage = (type: string, text: string) => ({
+  type: () => type,
+  text: () => text,
+  args: () => [],
+  timestamp: () => 0,
+  location: () => ({ url: "" }),
+});
+
 // Fork: console.debug never reaches a snapshot, so it cannot push errors out.
 it.live("snapshots keep page errors and leave out console.debug", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const { broker, tabId } = yield* ready;
       const page = contexts.at(-1)!.page;
-      const message = (type: string, text: string) => ({
-        type: () => type,
-        text: () => text,
-        args: () => [],
-      });
-      page.emit("console", message("error", "boom"));
+      page.emit("console", consoleMessage("error", "boom"));
       for (let index = 0; index < 500; index += 1) {
-        page.emit("console", message("debug", `trace ${index}`));
+        page.emit("console", consoleMessage("debug", `trace ${index}`));
       }
-      page.emit("console", message("log", "ready"));
+      page.emit("console", consoleMessage("log", "ready"));
       const snapshot = yield* broker.invoke<PreviewAutomationSnapshot>({
         scope,
         tabId,
@@ -4574,6 +4640,37 @@ it.live("snapshots keep page errors and leave out console.debug", () =>
         ["error", "boom"],
         ["log", "ready"],
       ]);
+    }),
+  ).pipe(Effect.provide(layer)),
+);
+
+// Fork: a desktop page's load messages arrive as a list, not as events.
+it.live("a desktop tab's load messages leave out console.debug", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const broker = yield* Broker.PreviewAutomationBroker;
+      yield* Effect.yieldNow;
+      desktopSetup = async () => {
+        desktopConnections
+          .at(-1)!
+          .context.page.consoleMessages.mockResolvedValue([
+            consoleMessage("error", "boom-load"),
+            ...Array.from({ length: 500 }, (_, index) => consoleMessage("debug", `trace ${index}`)),
+          ] as never);
+      };
+      desktopRendersNext = true;
+      const opened = yield* broker.invoke<PreviewAutomationStatus>({
+        scope,
+        operation: "open",
+        input: { reuseExistingTab: false, show: false },
+      });
+      const snapshot = yield* broker.invoke<PreviewAutomationSnapshot>({
+        scope,
+        tabId: PreviewTabId.make(opened.tabId!),
+        operation: "snapshot",
+        input: {},
+      });
+      expect(snapshot.consoleEntries.map((entry) => entry.text)).toEqual(["boom-load"]);
     }),
   ).pipe(Effect.provide(layer)),
 );
