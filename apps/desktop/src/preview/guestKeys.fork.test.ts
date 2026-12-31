@@ -172,8 +172,10 @@ describe("guestKeys", () => {
       host.attach(key, tab.tab);
       yield* roundTrip(host, "Input.dispatchMouseEvent", { type: "mousePressed", x: 1, y: 1 });
       yield* roundTrip(host, "Runtime.evaluate", { expression: "1" });
+      // Each round trip ends the event stream, and upstream resets the debugger when it does.
+      const resets = ["Target.setAutoAttach", "Page.setDownloadBehavior", "Fetch.disable"];
       // Upstream holds the hidden guest focused before forwarding the agent's commands.
-      expect(tab.commands).toEqual([
+      expect(tab.commands.filter((method) => !resets.includes(method))).toEqual([
         "Emulation.setFocusEmulationEnabled",
         "Input.dispatchMouseEvent",
         "Runtime.evaluate",
