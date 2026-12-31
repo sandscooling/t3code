@@ -1216,10 +1216,10 @@ const make = Effect.gen(function* () {
       })
       .pipe(
         Effect.mapError((error) => {
-          // The orchestrator's refusal reads "Thread <id> <what to clear> before settling."
+          // The orchestrator's refusal reads "This thread <what blocks it>. <how to clear it>"
           const blocker =
             error._tag === "OrchestratorDispatchError"
-              ? /^Thread \S+ (.+ before settling\.)$/.exec(String(error.cause))
+              ? /^This thread (.+)$/.exec(String(error.cause))
               : null;
           return blocker
             ? toolError("settle-blocked", `session ${target.title} ${blocker[1]}`)
