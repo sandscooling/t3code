@@ -913,7 +913,7 @@ export function ThreadTopStatusLabel(props: {
   // Fork: the rest of the shell feeds SidebarWaitingOn.
   thread: Pick<
     SidebarThreadSummary,
-    "environmentId" | "latestRun" | "runtime" | "pendingBackgroundTasks"
+    "environmentId" | "goal" | "latestRun" | "runtime" | "pendingBackgroundTasks"
   > &
     Parameters<typeof SidebarWaitingOn>[0]["thread"];
 }) {
