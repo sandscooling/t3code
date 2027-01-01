@@ -1,4 +1,6 @@
 import { resolveTimelineMinimapPreview, type TimelineMinimapItem } from "./timelineMinimapItems";
+// Fork: file ticks.
+import { timelineMinimapFileMarkClass } from "./timelineMinimapFiles.fork";
 import { modelMentionKey, modelMentionKeysAtom } from "./ModelMentionChip";
 import {
   use,
@@ -241,7 +243,7 @@ export function TimelineMinimap({
             }}
           />
           <button
-            aria-label={gt`Jump to message: ${{ text: activeItem?.userText ?? gt`User message` }}`}
+            aria-label={gt`Jump to message: ${{ text: activeItem?.fileTitle ?? activeItem?.userText ?? gt`User message` }}`}
             className="absolute inset-y-0 left-0 w-full cursor-pointer bg-transparent before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] focus-visible:outline-none"
             onBlur={() => {
               railControl.onBlur();
@@ -374,6 +376,8 @@ export function TimelineMinimap({
                       : activeDistance === 2
                         ? "scale-x-[0.417]"
                         : "scale-x-[0.333]",
+                  // Fork: a strip holding a file has its own color.
+                  timelineMinimapFileMarkClass(markItems, activeDistance === 0),
                 )}
                 data-in-view="false"
                 data-minimap-strip
@@ -402,7 +406,7 @@ export function TimelineMinimap({
                   dir="auto"
                   className="block max-w-full truncate text-sm font-medium leading-5"
                 >
-                  {activeItem.userText ?? <T>User message</T>}
+                  {activeItem.fileTitle ?? activeItem.userText ?? <T>User message</T>}
                 </span>
                 {activeItem.assistantText ? (
                   <span

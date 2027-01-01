@@ -27,7 +27,7 @@ Always available to every agent session, with no setting to turn on:
 ### Chat and composer
 
 - The latest finished turn shows its work expanded under its "Worked for" row; older turns fold unless you opened them yourself. Click the row to collapse or reopen it.
-- The chat's scroll map marks only the messages you typed; messages from other agents, server notices and scheduled task runs get no tick.
+- The chat's scroll map marks the messages you typed and, in blue, each place the agent gave you a file: a reply that links a local file or shows a local image or video, or an HTML page shown in the chat. Hover a blue tick for the file name. Messages from other agents, server notices and scheduled task runs get no tick, and a file linked from work folded under a "Worked for" row gets its tick when you open that row.
 - `t3 thread start` and `t3 thread send` take `--image <file>` (repeatable, up to 8 PNG, JPEG, WebP or GIF images of 10 MiB each) to send images as attachments, or `--image -` to read one image from stdin. A `send` with images is delivered into a busy thread's running turn, while a text-only `send` waits for its next turn. `send` refuses `--image` together with upstream's `--output-schema` or `--fresh`; `start` takes `--output-schema` with images.
 
 ### Threads and sidebar

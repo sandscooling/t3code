@@ -17,6 +17,7 @@ import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 import { isEscapedAlertQuote, isMarkdownHardBreak, markdownTree } from "~/markdown/wordsHast";
 
 import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
+import { timelineMinimapFileItem } from "./timelineMinimapFiles.fork";
 
 export type KnowsModel = (instanceId: string, model: string) => boolean;
 
@@ -38,6 +39,8 @@ export interface TimelineMinimapItem {
   readonly rowIndex: number;
   readonly userText: string | null;
   readonly assistantText: string | null;
+  /** Fork: the file or page this tick marks, as literal text. Absent on the user's own messages. */
+  readonly fileTitle?: string;
 }
 
 export function deriveTimelineMinimapItems(
@@ -46,6 +49,9 @@ export function deriveTimelineMinimapItems(
   const items: TimelineMinimapItem[] = [];
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index];
+    // Fork: files and pages the agent presents get a tick too.
+    const fileItem = timelineMinimapFileItem(row, index);
+    if (fileItem) items.push(fileItem);
     if (row?.kind !== "message" || row.message.role !== "user") {
       continue;
     }
