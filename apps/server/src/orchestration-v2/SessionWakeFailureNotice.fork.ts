@@ -27,11 +27,9 @@ import * as Orchestrator from "./Orchestrator.ts";
 import * as SessionWakeSteering from "./SessionWakeSteering.fork.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 
-const WAKE_MESSAGE_PREFIX = "session-wake:";
-
 /** The message id session_wake and session_spawn send with, marking a run's message as a wake. */
 export const sessionWakeMessageId = (commandId: CommandId) =>
-  MessageId.make(`${WAKE_MESSAGE_PREFIX}${commandId}`);
+  MessageId.make(`${SessionWakeSteering.WAKE_MESSAGE_PREFIX}${commandId}`);
 
 /** session_spawn names the thread after the command that marks its opening message. */
 const opensSpawnedSession = (run: OrchestrationV2Run) =>
@@ -114,7 +112,7 @@ const make = Effect.gen(function* () {
     const senders = new Set<ThreadId>();
     for (const message of messages) {
       if (
-        message.id.startsWith(WAKE_MESSAGE_PREFIX) &&
+        message.id.startsWith(SessionWakeSteering.WAKE_MESSAGE_PREFIX) &&
         message.senderThreadId !== undefined &&
         message.senderThreadId !== targetThreadId
       ) {

@@ -14,6 +14,9 @@ import type {
   ThreadManagementServiceShape,
 } from "./ThreadManagementService.ts";
 
+/** Starts the id of every message session_wake and session_spawn send. */
+export const WAKE_MESSAGE_PREFIX = "session-wake:";
+
 // Claude steers an agent's message at priority "next"; Codex turn/steer and Kiro _session/steer
 // wait for the tool. Pi's steer skips the turn's remaining tools, Cursor and ACP restart the turn,
 // and Muse and OpenCode are unverified, so those queue.

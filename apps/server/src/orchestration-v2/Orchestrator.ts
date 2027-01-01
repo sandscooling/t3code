@@ -331,6 +331,7 @@ import {
 import { hasReleasableDelegationClaim } from "./remoteDelegatedTask.ts";
 import { canShareGroup, newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
+import { WAKE_MESSAGE_PREFIX } from "./SessionWakeSteering.fork.ts"; // Fork: wake failure notice
 import { settleSpawnedThreads, settleSpawnedThreadsIfSettled } from "./spawnedSessions.ts"; // Fork: settle cascade
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
@@ -22077,6 +22078,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       for (const message of messages) {
         const senderThreadId = message.senderThreadId;
         if (senderThreadId === undefined || senderThreadId === threadId) continue;
+        if (message.id.startsWith(WAKE_MESSAGE_PREFIX)) continue; // Fork: SessionWakeFailureNotice tells these senders
         const refused = message.id === refusedMessageId;
         // A parent hears of its refused follow-up as that task's failed result.
         if (

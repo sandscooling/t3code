@@ -304,6 +304,7 @@ function makeHarness(
         prepareRun: real.prepareRun,
         resolveClientWorkspaceStrategy: real.resolveClientWorkspaceStrategy,
         childWorktreeRepositories: real.childWorktreeRepositories,
+        admitChild: real.admitChild,
       });
     }),
   ).pipe(Layer.provide(realLaunch));
