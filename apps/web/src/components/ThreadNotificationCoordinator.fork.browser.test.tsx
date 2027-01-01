@@ -427,7 +427,7 @@ describe("thread notifications", () => {
       popouts: [
         {
           key: scopedThreadKey(threadRef as ScopedThreadRef),
-          window: { document: { hasFocus: () => false } },
+          window: { document: { hasFocus: () => false }, addEventListener: () => {} },
         } as unknown as ThreadPopout,
       ],
     });
