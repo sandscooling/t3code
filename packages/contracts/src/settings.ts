@@ -1787,6 +1787,7 @@ export const ServerSettings = Schema.Struct({
   worktreeSubmodules: ForwardCompatibleNullable(WorktreeSubmodules).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
+  /** Where new projects and clones go and the folder browser opens. Empty keeps each default. */
   addProjectBaseDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   // When false, the first-turn title generator is skipped. Explicit renames,
   // including the "Regenerate title" action, still work.
