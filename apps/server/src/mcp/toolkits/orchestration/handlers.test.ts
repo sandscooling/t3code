@@ -2743,6 +2743,7 @@ const turnStartWithMissingWorktree = (
                 turnItems: [],
                 hasConversation: true,
               } as never),
+            getProviderWakeUpIds: () => Effect.succeed(new Set()),
             // Stops a start that got past the worktree check.
             getRuntimeRecoveryProjection: (threadId) =>
               Effect.fail(

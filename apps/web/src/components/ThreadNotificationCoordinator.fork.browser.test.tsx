@@ -30,6 +30,7 @@ const state = vi.hoisted(() => ({
   turnError: false,
   limited: false,
   subagent: false,
+  claimed: false,
   sideChat: false,
   gone: false,
   // Reuse the last thread object, as the shell reducer does for an unchanged thread.
@@ -79,6 +80,9 @@ function mockThreadShell() {
       ...(state.sideChat ? { sideChat: true } : {}),
     },
     forkedFrom: null,
+    ...(state.claimed
+      ? { delegatedFrom: { environmentId: "env-2", threadId: "captain", claimId: "claim-1" } }
+      : {}),
     createdBy: "user",
     creationSource: "web",
     latestRunId: "run-1",
@@ -233,6 +237,7 @@ function setup() {
     turnError: false,
     limited: false,
     subagent: false,
+    claimed: false,
     sideChat: false,
     gone: false,
     unchanged: false,
@@ -324,6 +329,14 @@ describe("thread notifications", () => {
     state.background = [];
     await app.render();
     expect(state.close).toHaveBeenCalledWith("thread-attention:env-1:thread-1");
+  });
+
+  // Fork: upstream alerts the captain for a thread it took over, so no toast stands here.
+  it("raises no standing toast for a question of a thread a linked captain runs", async () => {
+    await using app = setup();
+    Object.assign(state, { subagent: true, claimed: true, input: true });
+    await app.render();
+    expect(state.add).not.toHaveBeenCalled();
   });
 
   // Fork: a question that turns into a failure or a limit no longer wants an answer.

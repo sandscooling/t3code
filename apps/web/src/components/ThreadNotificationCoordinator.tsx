@@ -673,9 +673,10 @@ export function startThreadNotifications(
         completedAt: settled ? completedAt : null,
         backgroundWake: rawThread.latestRunBackgroundWake === true,
         // Fork: only questions, approvals and user actions want an answer, so only they stand.
-        // A side chat's stand on its parent, which upstream alerts for them.
+        // A side chat's, or a captain's thread's, stand on the parent upstream alerts for them.
         awaitsAnswer:
           !sideChat &&
+          !underParent &&
           thread.archivedAt === null &&
           (status === "input" || status === "action" || status === "approval"),
         holdsCompletion:

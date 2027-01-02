@@ -52,6 +52,7 @@ import { AssetSigner } from "../assets/AssetSigner.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
 import * as PreviewAutomationBroker from "./PreviewAutomationBroker.ts";
 import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
+import { CaptainClaims } from "../peer/CaptainClaims.ts";
 import { PeerForwarding } from "../peer/PeerForwarding.ts";
 import { PeerLinkRequests } from "../peer/PeerLinkRequests.ts";
 import { PeerLinks } from "../peer/PeerLinks.ts";
@@ -104,6 +105,7 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(PeerLinkRequests)({}),
   Layer.mock(PeerLinks)({}),
   Layer.mock(RemoteDelegation)({}),
+  Layer.mock(CaptainClaims)({}),
   Layer.mock(LaunchNotices.LaunchNotices)({}),
   Layer.mock(EnvironmentThemeService)({}),
   Layer.mock(IssueService)({}),
