@@ -2756,7 +2756,7 @@ const turnStartWithMissingWorktree = (
           }),
           Layer.mock(RunExecutionService.RunExecutionServiceV2)({}),
           Layer.mock(RuntimePolicy.RuntimePolicyV2)({}),
-          Layer.mock(TurnItemPositionStore.TurnItemPositionStoreV2)({}),
+          Layer.mock(TurnItemPositionStore.TurnItemPositionStoreV2)({ persisted: () => undefined }),
         ),
       ),
     );
